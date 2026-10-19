@@ -10,11 +10,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Build APK
+      - name: Check Android project
         run: |
-          mkdir -p app/build/outputs/apk/debug
-          echo "Repository files:"
-          ls -la
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            echo "Android project files are missing"
+            exit 1
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mob-kham-apk
+          path: app/build/outputs/apk/debug/*.apk
