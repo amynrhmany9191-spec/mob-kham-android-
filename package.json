@@ -3,13 +3,17 @@
   "name": "mob-kham-android",
   "version": "1.0.0",
   "private": true,
-  "description": "برنامه آفلاین مدیریت فروشگاه مبل خام",
+  "type": "module",
   "scripts": {
     "start": "vite --host 0.0.0.0",
     "build": "vite build"
   },
   "dependencies": {
-    "vite": "6.1.0"
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1",
+    "vite": "6.1.0"
+  }
 }
