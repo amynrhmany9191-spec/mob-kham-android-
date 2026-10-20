@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدیریت فروشگاه مبل خام</title>
+<style>
+body{font-family:Tahoma,Arial;background:#f2f4f7;margin:0;color:#222}
+header{background:#263b50;color:white;padding:20px;text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:white}
+button{background:#176b55;color:white;border:0;padding:11px;border-radius:7px;cursor:pointer}
+nav button{flex:1}
+main{padding:12px;max-width:750px;margin:auto}
+section{display:none;background:white;padding:15px;border-radius:10px;margin-bottom:12px}
+section.active{display:block}
+input,select{box-sizing:border-box;width:100%;padding:12px;margin:6px 0 12px;border:1px solid #bbb;border-radius:6px;font-size:16px}
+label{font-size:14px}
+.item{border-bottom:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere}
+.small{font-size:13px;color:#666}
+.danger{background:#b52d35}
+</style>
+</head>
+<body>
+<header>
+<h2>مبل خام</h2>
+<div>مدیریت فروش، انبار و حساب مشتریان</div>
+<div>واحد پول: تومان</div>
+</header>
+<nav>
+<button onclick="show('home')">خانه</button>
+<button onclick="show('products')">انبار</button>
+<button onclick="show('sale')">فروش</button>
+<button onclick="show('customers')">مشتری‌ها</button>
+<button onclick="show('accounts')">حساب‌ها</button>
+</nav>
+<main>
+<section id="home" class="active">
+<h3>خلاصه فروشگاه</h3>
+<div id="summary"></div>
+<p class="small">اطلاعات در حافظه همین گوشی ذخیره می‌شود. مرورگر را پاک نکنید.</p>
+</section>
+
+<section id="products">
+<h3>ثبت کالا در انبار</h3>
+<label>نام کالا یا مدل</label><input id="pname" placeholder="مثلاً مبل ترک">
+<label>قیمت تمام‌شده تولید (تومان)</label><input id="pcost" type="number" min="0">
+<label>قیمت فروش (تومان)</label><input id="pprice" type="number" min="0">
+<label>تعداد موجودی</label><input id="pqty" type="number" min="0" value="1">
+<button onclick="addProduct()">ثبت کالا</button>
+<div id="plist"></div>
+</section>
+
+<section id="sale">
+<h3>ثبت فروش</h3>
+<label>کالا</label><select id="sproduct"></select>
+<label>نام مشتری</label><input id="sname" placeholder="نام مشتری">
+<label>شماره تماس (اختیاری)</label><input id="sphone" placeholder="شماره تماس">
+<label>تعداد</label><input id="sqty" type="number" min="1" value="1">
+<label>قیمت فروش هر عدد (تومان)</label><input id="sprice" type="number" min="0">
+<label>مبلغ دریافتی الان (تومان)</label><input id="spaid" type="number" min="0" value="0">
+<button onclick="addSale()">ثبت فروش</button>
+<div id="slist"></div>
+</section>
+
+<section id="customers">
+<h3>حساب مشتریان</h3>
+<div id="clist"></div>
+</section>
+
+<section id="accounts">
+<h3>دریافت قسط</h3>
+<label>انتخاب مشتری بدهکار</label><select id="acustomer"></select>
+<label>مبلغ دریافتی (تومان)</label><input id="apayment" type="number" min="1">
+<button onclick="addPayment()">ثبت دریافت</button>
+<h3>گزارش فروش و سود</h3>
+<div id="report"></div>
+<button class="danger" onclick="backup()">خروجی پشتیبان اطلاعات</button>
+</section>
+</main>
+<script>
+const KEY='mob_kham_offline_v1';
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))||{products:[],sales:[],payments:[]}}
+catch(e){db={products:[],sales:[],payments:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
+function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');render()}
+function addProduct(){
+let name=pname.value.trim(),cost=+pcost.value,price=+pprice.value,qty=+pqty.value;
+if(!name||pcost.value===''||pprice.value===''||qty<0||cost<0||price<0){alert('اطلاعات کالا را درست وارد کنید');return}
+db.products.push({id:Date.now(),name,cost,price,qty});
+pname.value='';pcost.value='';pprice.value='';pqty.value=1;save()
+}
+function addSale(){
+let p=db.products.find(x=>x.id===Number(sproduct.value));
+let name=sname.value.trim(),qty=+sqty.value,price=+sprice.value,paid=+spaid.value;
+if(!p||!name||qty<1||qty>p.qty||sprice.value===''||price<0||paid<0||paid>qty*price){alert('کالا، تعداد، مشتری و مبالغ را بررسی کنید');return}
+db.sales.push({id:Date.now(),product:p.name,productId:p.id,name,phone:sphone.value,qty,price,cost:p.cost,paid,date:new Date().toISOString()});
+p.qty-=qty;sname.value='';sphone.value='';sqty.value=1;sprice.value='';spaid.value=0;save()
+}
+function addPayment(){
+let name=acustomer.value,amount=+apayment.value;
+if(!name||amount<=0){alert('مشتری و مبلغ را وارد کنید');return}
+let debt=db.sales.filter(s=>s.name===name).reduce((a,s)=>a+s.qty*s.price-s.paid,0)-db.payments.filter(p=>p.name===name).reduce((a,p)=>a+p.amount,0);
+if(amount>debt){alert('مبلغ از بدهی مشتری بیشتر است');return}
+db.payments.push({name,amount,date:new Date().toISOString()});apayment.value='';save()
+}
+function debtOf(name){return db.sales.filter(s=>s.name===name).reduce((a,s)=>a+s.qty*s.price-s.paid,0)-db.payments.filter(p=>p.name===name).reduce((a,p)=>a+p.amount,0)}
+function addProductStock(id){
+let p=db.products.find(x=>x.id===id),n=prompt('چند عدد به موجودی اضافه شود؟');
+if(n!==null&&Number.isInteger(Number(n))&&Number(n)>0){p.qty+=Number(n);save()}
+}
+function render(){
+document.getElementById('summary').innerHTML=
+'<div class="item">تعداد مدل‌های انبار: '+db.products.length+'</div>'+
+'<div class="item">موجودی کل: '+db.products.reduce((a,p)=>a+p.qty,0)+'</div>'+
+'<div class="item">فروش ثبت‌شده: '+money(db.sales.reduce((a,s)=>a+s.qty*s.price,0))+'</div>'+
+'<div class="item">بدهی مشتریان: '+money([...new Set(db.sales.map(s=>s.name))].reduce((a,n)=>a+Math.max(0,debtOf(n)),0))+'</div>'+
+'<div class="item">سود محاسباتی فروش: '+money(db.sales.reduce((a,s)=>a+s.qty*(s.price-s.cost),0))+'</div>';
+document.getElementById('plist').innerHTML=db.products.map(p=>'<div class="item"><b>'+esc(p.name)+'</b><br>تمام‌شده: '+money(p.cost)+'<br>فروش: '+money(p.price)+'<br>موجودی: '+p.qty+' <button onclick="addProductStock('+p.id+')">افزودن موجودی</button></div>').join('')||'هنوز کالایی ثبت نشده';
+document.getElementById('sproduct').innerHTML=db.products.filter(p=>p.qty>0).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — موجودی '+p.qty+'</option>').join('');
+sproduct.onchange=()=>{let p=db.products.find(x=>x.id===Number(sproduct.value));if(p)sprice.value=p.price};
+if(db.products.find(p=>p.qty>0)&&!sprice.value){sprice.value=db.products.find(p=>p.qty>0).price}
+document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'+db.sales.slice().reverse().slice(0,30).map(s=>'<div class="item">'+esc(s.name)+' — '+esc(s.product)+'<br>جمع: '+money(s.qty*s.price)+' | دریافتی اولیه: '+money(s.paid)+'<br>باقی: '+money(Math.max(0,s.qty*s.price-s.paid))+'</div>').join('');
+let names=[...new Set(db.sales.map(s=>s.name))];
+document.getElementById('clist').innerHTML=names.map(n=>'<div class="item"><b>'+esc(n)+'</b><br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'</div>').join('')||'هنوز فروشی ثبت نشده';
+document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(n=>'<option>'+esc(n)+'</option>').join('');
+document.getElementById('report').innerHTML='تعداد فروش‌ها: '+db.sales.length+'<br>کل فروش: '+money(db.sales.reduce((a,s)=>a+s.qty*s.price,0))+'<br>سود محاسباتی بر اساس قیمت تمام‌شده: '+money(db.sales.reduce((a,s)=>a+s.qty*(s.price-s.cost),0))+'<br>دریافتی اولیه و اقساط: '+money(db.sales.reduce((a,s)=>a+s.paid,0)+db.payments.reduce((a,p)=>a+p.amount,0));
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function backup(){
+let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poshtiban-mob-kham.json';a.click();URL.revokeObjectURL(url)
+}
+render();
+</script>
+</body>
+</html>
