@@ -71,8 +71,8 @@ h3{margin-top:4px}
 <label>انتخاب مشتری بدهکار</label><select id="acustomer"></select>
 <label>مبلغ دریافتی (تومان)</label><input id="apayment" type="number" min="1">
 <button onclick="addPayment()">ثبت دریافت</button>
-<h3>گزارش فروش و سود</h3><div id="report"></div>
-<p><button onclick="backup()">دانلود فایل پشتیبان</button></p><label>بازیابی اطلاعات از فایل پشتیبان</label><input id="restoreFile" type="file" accept=".json,application/json"><button onclick="restoreBackup()">بازیابی پشتیبان</button>
+<h3>گزارش فروش و سود</h3><div id="report"></div><h3>دریافت‌های ثبت‌شده</h3><div id="paymentList"></div>
+<p><button onclick="backup()">آماده‌کردن فایل پشتیبان</button></p><div id="backupLinkArea" class="item"></div><label>بازیابی اطلاعات از فایل پشتیبان</label><input id="restoreFile" type="file" accept=".json,application/json"><button onclick="restoreBackup()">بازیابی پشتیبان</button>
 <p class="small">پشتیبان را در جای امن نگه دارید. فایل پشتیبان شامل اطلاعات فروش و هزینه‌هاست.</p>
 </section>
 <section id="expenses">
@@ -176,25 +176,141 @@ sproduct.onchange=()=>{let p=db.products.find(x=>x.id===Number(sproduct.value));
 if(db.products.find(p=>p.qty>0)&&!sprice.value){sprice.value=db.products.find(p=>p.qty>0).price}
 document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'+db.sales.slice().reverse().slice(0,50).map(s=>'<div class="item">'+esc(s.name)+' — '+esc(s.product)+'<br>تعداد: '+s.qty+' | فروشنده: '+esc(s.seller||'نامشخص')+'<br>تاریخ و ساعت: '+esc(new Date(s.date).toLocaleString('fa-IR'))+'<br>جمع: '+money(s.qty*s.price)+' | دریافتی اولیه: '+money(s.paid)+'<br>باقی: '+money(Math.max(0,s.qty*s.price-s.paid))+'<br><button class="mini" onclick="editSale('+s.id+')">ویرایش</button><button class="mini danger" onclick="deleteSale('+s.id+')">حذف</button></div>').join('');
 let names=[...new Set(db.sales.map(s=>s.name))];document.getElementById('customerNames').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');
-document.getElementById('clist').innerHTML=names.map(n=>{let ss=db.sales.filter(s=>s.name===n),total=ss.reduce((a,s)=>a+s.qty*s.price,0),items=[...new Set(ss.map(s=>s.product+' ('+s.qty+' عدد)'))];return '<div class="item"><b>'+esc(n)+'</b><br>سفارش‌ها: '+items.map(esc).join('، ')+'<br>مبلغ کل خرید: '+money(total)+'<br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'</div>'}).join('')||'هنوز فروشی ثبت نشده';
+document.getElementById('clist').innerHTML=names.map(n=>{let ss=db.sales.filter(s=>s.name===n),total=ss.reduce((a,s)=>a+s.qty*s.price,0),items=[...new Set(ss.map(s=>s.product+' ('+s.qty+' عدد)'))];return '<div class="item"><b>'+esc(n)+'</b><br>سفارش‌ها: '+items.map(esc).join('، ')+'<br>مبلغ کل خرید: '+money(total)+'<br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'<br><button class="mini" onclick="editCustomer('+JSON.stringify(n).replace(/</g,'\\u003c')+')">ویرایش اطلاعات مشتری</button></div>'}).join('')||'هنوز فروشی ثبت نشده';
 document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(n=>'<option>'+esc(n)+'</option>').join('');
 document.getElementById('report').innerHTML='تعداد فروش‌ها: '+db.sales.length+'<br>کل فروش: '+money(totalSales())+'<br>سود بر اساس قیمت تمام‌شده: '+money(grossProfit())+'<br>کل هزینه‌های ثبت‌شده: '+money(allExpenses())+'<br>هزینه‌های امین: '+money(sumByPayer("امین"))+'<br>هزینه‌های عباس: '+money(sumByPayer("عباس"))+'<br><b>سود خالص پس از هزینه‌های اضافی: '+money(netProfit())+'</b><br>دریافتی اولیه و اقساط: '+money(db.sales.reduce((a,s)=>a+s.paid,0)+db.payments.reduce((a,p)=>a+p.amount,0));
+document.getElementById('paymentList').innerHTML=db.payments.slice().reverse().map((p,i)=>'<div class="item"><b>'+esc(p.name)+'</b><br>مبلغ: '+money(p.amount)+'<br>تاریخ: '+esc(p.date||'')+'<br><button class="mini" onclick="editPayment('+p.id+')">ویرایش</button><button class="mini danger" onclick="deletePayment('+p.id+')">حذف</button></div>').join('')||'هنوز دریافتی ثبت نشده';
 document.getElementById('expenseReport').innerHTML='<div class="item">مجموع هزینه‌های امین (کل): '+money(sumByPayer("امین"))+'</div><div class="item">مجموع هزینه‌های عباس (کل): '+money(sumByPayer("عباس"))+'</div><div class="item"><b>هزینه امین در ماه جاری: '+money(sumByPayerMonth("امین"))+'</b></div><div class="item"><b>هزینه عباس در ماه جاری: '+money(sumByPayerMonth("عباس"))+'</b></div><div class="item">کل هزینه‌ها با خرید چوب: '+money(allExpenses())+'</div><div class="item">هزینه‌هایی که جدا از قیمت تمام‌شده از سود کم می‌شوند: '+money(nonIncludedExpenses())+'</div> ';
 document.getElementById('elist').innerHTML=db.expenses.slice().reverse().map(e=>'<div class="item"><b>'+esc(e.type)+'</b> — '+esc(e.payer)+'<br>تاریخ: '+esc(e.date)+'<br>مبلغ: '+money(e.amount)+'<br>'+esc(e.description||'بدون توضیح')+'<br>'+(e.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'<br><button class="mini" onclick="editExpense('+e.id+')">ویرایش</button><button class="mini danger" onclick="deleteExpense('+e.id+')">حذف</button></div>').join('')||'هنوز هزینه‌ای ثبت نشده';
 document.getElementById('woodReport').innerHTML='<div class="item">جمع مقدار چوب: '+Number(db.woodPurchases.reduce((a,w)=>a+Number(w.qty||0),0)).toLocaleString('fa-IR')+' متر مکعب</div><div class="item">جمع مبلغ خرید چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0),0))+'</div><div class="item">جمع کرایه چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.freight||0),0))+'</div>';
 document.getElementById('wlist').innerHTML=db.woodPurchases.slice().reverse().map(w=>'<div class="item"><b>فروشنده: '+esc(w.vendor)+'</b><br>تاریخ: '+esc(w.date)+'<br>مقدار: '+Number(w.qty).toLocaleString('fa-IR')+' متر مکعب<br>قیمت هر متر مکعب: '+money(w.unitPrice)+'<br>مبلغ چوب: '+money(w.woodAmount||w.qty*w.unitPrice)+'<br>کرایه: '+money(w.freight)+'<br>پرداخت‌کننده: '+esc(w.payer)+'<br>'+esc(w.description||'')+'<br>'+(w.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'<br><button class="mini" onclick="editWood('+w.id+')">ویرایش</button><button class="mini danger" onclick="deleteWood('+w.id+')">حذف</button></div>').join('')||'هنوز خرید چوبی ثبت نشده';
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poshtiban-mob-kham.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function editSale(id){let s=db.sales.find(x=>x.id===id);if(!s)return;let q=prompt('تعداد',s.qty);if(q===null)return;let pr=prompt('قیمت فروش هر عدد',s.price);if(pr===null)return;let paid=prompt('مبلغ دریافتی اولیه',s.paid);if(paid===null)return;let seller=prompt('فروشنده: امین یا عباس',s.seller||'امین');if(!Number.isFinite(+q)||+q<1||!Number.isFinite(+pr)||+pr<0||!Number.isFinite(+paid)||+paid<0||+paid>+q*+pr)return alert('مقادیر معتبر نیست');s.qty=+q;s.price=+pr;s.paid=+paid;s.seller=seller==='عباس'?'عباس':'امین';save()}
-function deleteSale(id){if(!confirm('این فروش حذف شود؟ موجودی کالا به انبار برمی‌گردد.'))return;let i=db.sales.findIndex(x=>x.id===id);if(i<0)return;let s=db.sales[i],p=db.products.find(x=>x.id===s.productId);if(p)p.qty+=Number(s.qty||0);db.sales.splice(i,1);save()}
-function editProduct(id){let p=db.products.find(x=>x.id===id);if(!p)return;let name=prompt('نام کالا/مدل',p.name);if(name===null)return;let cost=prompt('قیمت تمام‌شده',p.cost);if(cost===null)return;let price=prompt('قیمت فروش',p.price);if(price===null)return;let qty=prompt('موجودی فعلی',p.qty);if(qty===null)return;if(!name.trim()||[cost,price,qty].some(x=>!Number.isFinite(+x)||+x<0))return alert('مقادیر معتبر نیست');Object.assign(p,{name:name.trim(),cost:+cost,price:+price,qty:+qty});save()}
+function backup(){
+  try{
+    const data=JSON.stringify({...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham'},null,2);
+    const blob=new Blob([data],{type:'application/json;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const area=document.getElementById('backupLinkArea');
+    area.innerHTML='';
+    const link=document.createElement('a');
+    link.href=url;link.download='poshtiban-mob-kham-'+today()+'.json';
+    link.textContent='برای دانلود فایل پشتیبان اینجا بزنید';
+    link.style.display='inline-block';link.style.padding='12px';link.style.background='#176b55';link.style.color='white';link.style.borderRadius='7px';link.style.textDecoration='none';
+    area.appendChild(link);
+    const note=document.createElement('div');note.className='small';
+    note.textContent='اگر دانلود خودکار انجام نشد، روی لینک سبز بالا بزنید. فایل را در پوشه Downloads نگه دارید.';
+    area.appendChild(note);
+    link.click();
+  }catch(err){alert('ساخت فایل پشتیبان انجام نشد. یک بار دیگر امتحان کنید.')}
+}
+function restoreBackup(){
+  const f=document.getElementById('restoreFile').files[0];
+  if(!f)return alert('ابتدا فایل پشتیبان را انتخاب کنید');
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const x=JSON.parse(reader.result);
+      if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)||!Array.isArray(x.payments||[]))throw Error('bad backup');
+      if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;
+      db={
+        products:Array.isArray(x.products)?x.products:[],
+        sales:Array.isArray(x.sales)?x.sales:[],
+        payments:Array.isArray(x.payments)?x.payments:[],
+        expenses:Array.isArray(x.expenses)?x.expenses:[],
+        woodPurchases:Array.isArray(x.woodPurchases)?x.woodPurchases:[]
+      };
+      save();alert('بازیابی انجام شد');
+    }catch(e){alert('فایل پشتیبان معتبر نیست یا قابل خواندن نیست')}
+  };
+  reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود');
+  reader.readAsText(f);
+}
+function editSale(id){
+  const s=db.sales.find(x=>x.id===id);if(!s)return;
+  const oldProduct=db.products.find(x=>x.id===s.productId);
+  const options=db.products.map((p,i)=>(i+1)+'. '+p.name+' (موجودی '+p.qty+')').join('\\n');
+  const choice=prompt('شماره کالای فروش‌شده را انتخاب کن:\\n'+options+'\\nکالای فعلی: '+s.product, String(Math.max(1,db.products.findIndex(p=>p.id===s.productId)+1)));
+  if(choice===null)return;
+  const newProduct=db.products[Number(choice)-1];
+  if(!newProduct)return alert('شماره کالا معتبر نیست');
+  const name=prompt('نام مشتری',s.name);if(name===null)return;
+  const phone=prompt('شماره تماس',s.phone||'');if(phone===null)return;
+  const qtyText=prompt('تعداد',s.qty);if(qtyText===null)return;
+  const priceText=prompt('قیمت فروش هر عدد',s.price);if(priceText===null)return;
+  const costText=prompt('قیمت تمام‌شده هر عدد',s.cost);if(costText===null)return;
+  const paidText=prompt('دریافتی اولیه',s.paid);if(paidText===null)return;
+  const sellerText=prompt('فروشنده را وارد کن: امین یا عباس',s.seller||'امین');if(sellerText===null)return;
+  const dateText=prompt('تاریخ فروش (مثلاً 2026-10-22)',String(s.date||'').slice(0,10));if(dateText===null)return;
+  const qty=Number(qtyText),price=Number(priceText),cost=Number(costText),paid=Number(paidText);
+  if(!name.trim()||!Number.isInteger(qty)||qty<1||!Number.isFinite(price)||price<0||!Number.isFinite(cost)||cost<0||!Number.isFinite(paid)||paid<0||paid>qty*price||!dateText.trim())return alert('یکی از مقادیر معتبر نیست');
+  if(oldProduct)oldProduct.qty+=Number(s.qty||0);
+  if(newProduct.qty<qty)return alert('موجودی این کالا برای این تعداد کافی نیست');
+  newProduct.qty-=qty;
+  Object.assign(s,{product:newProduct.name,productId:newProduct.id,name:name.trim(),phone,qty,price,cost,paid,seller:sellerText.trim()==='عباس'?'عباس':'امین',date:dateText.trim()+'T12:00:00'});
+  save();
+}
+function deleteSale(id){
+  if(!confirm('این فروش حذف شود؟ موجودی کالا به انبار برمی‌گردد.'))return;
+  const i=db.sales.findIndex(x=>x.id===id);if(i<0)return;
+  const s=db.sales[i],p=db.products.find(x=>x.id===s.productId);if(p)p.qty+=Number(s.qty||0);
+  db.sales.splice(i,1);save();
+}
+function editProduct(id){
+  const p=db.products.find(x=>x.id===id);if(!p)return;
+  const name=prompt('نام کالا/مدل',p.name);if(name===null)return;
+  const cost=prompt('قیمت تمام‌شده هر عدد',p.cost);if(cost===null)return;
+  const price=prompt('قیمت فروش هر عدد',p.price);if(price===null)return;
+  const qty=prompt('موجودی فعلی',p.qty);if(qty===null)return;
+  if(!name.trim()||[cost,price,qty].some(x=>!Number.isFinite(+x)||+x<0))return alert('مقادیر معتبر نیست');
+  Object.assign(p,{name:name.trim(),cost:+cost,price:+price,qty:+qty});save();
+}
 function deleteProduct(id){if(!confirm('این کالا حذف شود؟'))return;db.products=db.products.filter(p=>p.id!==id);save()}
-function editExpense(id){let e=db.expenses.find(x=>x.id===id);if(!e)return;let amount=prompt('مبلغ هزینه',e.amount);if(amount===null)return;let desc=prompt('شرح هزینه',e.description||'');if(desc===null)return;if(!Number.isFinite(+amount)||+amount<=0)return alert('مبلغ معتبر نیست');e.amount=+amount;e.description=desc;save()}
+function editCustomer(oldName){
+  const sales=db.sales.filter(s=>s.name===oldName);if(!sales.length)return;
+  const newName=prompt('نام مشتری',oldName);if(newName===null)return;
+  const currentPhone=(sales.find(s=>s.phone)||{}).phone||'';
+  const phone=prompt('شماره تماس مشتری (برای همه سفارش‌های این مشتری)',currentPhone);if(phone===null)return;
+  if(!newName.trim())return alert('نام مشتری خالی نباشد');
+  sales.forEach(s=>{s.name=newName.trim();s.phone=phone.trim()});
+  db.payments.filter(p=>p.name===oldName).forEach(p=>p.name=newName.trim());
+  save();
+}
+function editPayment(id){
+  const p=db.payments.find(x=>x.id===id);if(!p)return;
+  const name=prompt('نام مشتری',p.name);if(name===null)return;
+  const amount=prompt('مبلغ دریافتی',p.amount);if(amount===null)return;
+  const date=prompt('تاریخ دریافت (مثلاً 2026-10-22)',String(p.date||'').slice(0,10));if(date===null)return;
+  if(!name.trim()||!Number.isFinite(+amount)||+amount<=0||!date.trim())return alert('مقادیر معتبر نیست');
+  Object.assign(p,{name:name.trim(),amount:+amount,date:date.trim()+'T12:00:00'});save();
+}
+function deletePayment(id){if(confirm('این دریافت حذف شود؟')){db.payments=db.payments.filter(p=>p.id!==id);save()}}
+function editExpense(id){
+  const e=db.expenses.find(x=>x.id===id);if(!e)return;
+  const payer=prompt('پرداخت‌کننده: امین یا عباس',e.payer);if(payer===null)return;
+  const type=prompt('نوع هزینه',e.type);if(type===null)return;
+  const date=prompt('تاریخ هزینه (مثلاً 2026-10-22)',e.date||today());if(date===null)return;
+  const amount=prompt('مبلغ هزینه',e.amount);if(amount===null)return;
+  const desc=prompt('شرح هزینه',e.description||'');if(desc===null)return;
+  const included=prompt('آیا در قیمت تمام‌شده حساب شده؟ 1=بله، 0=خیر',e.includedInCost?'1':'0');if(included===null)return;
+  if(!type.trim()||!date.trim()||!Number.isFinite(+amount)||+amount<=0)return alert('مقادیر معتبر نیست');
+  Object.assign(e,{payer:payer.trim()==='عباس'?'عباس':'امین',type:type.trim(),date:date.trim(),amount:+amount,description:desc,includedInCost:included.trim()==='1'});save();
+}
 function deleteExpense(id){if(confirm('این هزینه حذف شود؟')){db.expenses=db.expenses.filter(e=>e.id!==id);save()}}
-function editWood(id){let w=db.woodPurchases.find(x=>x.id===id);if(!w)return;let qty=prompt('مقدار متر مکعب',w.qty);if(qty===null)return;let price=prompt('قیمت هر متر مکعب',w.unitPrice);if(price===null)return;let freight=prompt('کرایه حمل',w.freight);if(freight===null)return;if([qty,price,freight].some(x=>!Number.isFinite(+x)||+x<0)||+qty===0)return alert('مقادیر معتبر نیست');w.qty=+qty;w.unitPrice=+price;w.woodAmount=w.qty*w.unitPrice;w.freight=+freight;save()}
+function editWood(id){
+  const w=db.woodPurchases.find(x=>x.id===id);if(!w)return;
+  const date=prompt('تاریخ خرید (مثلاً 2026-10-22)',w.date||today());if(date===null)return;
+  const vendor=prompt('نام فروشنده چوب',w.vendor);if(vendor===null)return;
+  const qty=prompt('مقدار چوب به متر مکعب',w.qty);if(qty===null)return;
+  const price=prompt('قیمت هر متر مکعب',w.unitPrice);if(price===null)return;
+  const freight=prompt('کرایه حمل چوب',w.freight);if(freight===null)return;
+  const payer=prompt('پرداخت‌کننده: امین یا عباس',w.payer);if(payer===null)return;
+  const desc=prompt('توضیحات',w.description||'');if(desc===null)return;
+  const included=prompt('آیا خرید و کرایه در قیمت تمام‌شده حساب شده؟ 1=بله، 0=خیر',w.includedInCost?'1':'0');if(included===null)return;
+  if(!date.trim()||!vendor.trim()||!Number.isFinite(+qty)||+qty<=0||!Number.isFinite(+price)||+price<0||!Number.isFinite(+freight)||+freight<0)return alert('مقادیر معتبر نیست');
+  Object.assign(w,{date:date.trim(),vendor:vendor.trim(),qty:+qty,unitPrice:+price,woodAmount:+qty*+price,freight:+freight,payer:payer.trim()==='عباس'?'عباس':'امین',description:desc,includedInCost:included.trim()==='1'});save();
+}
 function deleteWood(id){if(confirm('این خرید چوب حذف شود؟')){db.woodPurchases=db.woodPurchases.filter(w=>w.id!==id);save()}}
-function restoreBackup(){let f=document.getElementById('restoreFile').files[0];if(!f)return alert('ابتدا فایل پشتیبان را انتخاب کنید');let reader=new FileReader();reader.onload=()=>{try{let x=JSON.parse(reader.result);if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales))throw Error();if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟'))return;db={products:x.products||[],sales:x.sales||[],payments:x.payments||[],expenses:x.expenses||[],woodPurchases:x.woodPurchases||[]};save();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست')}};reader.readAsText(f)}
 function getHash(v){let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return String(h>>>0)}
 function unlockApp(){let pass=document.getElementById('loginPass').value, saved=localStorage.getItem('mob_kham_pass');if(!saved){let c=document.getElementById('confirmPass').value;if(pass.length<4)return alert('رمز باید حداقل ۴ نویسه باشد');if(pass!==c)return alert('رمز و تکرار آن یکسان نیست');localStorage.setItem('mob_kham_pass',getHash(pass));document.getElementById('loginOverlay').style.display='none';return}if(getHash(pass)!==saved)return alert('رمز اشتباه است');document.getElementById('loginOverlay').style.display='none'}
 function lockApp(){document.getElementById('loginOverlay').style.display='flex';document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none';document.getElementById('loginPass').value=''}
