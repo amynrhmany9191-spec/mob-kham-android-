@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -7,24 +6,30 @@
 <title>مدیریت فروشگاه مبل خام</title>
 <style>
 body{font-family:Tahoma,Arial;background:#f2f4f7;margin:0;color:#222}
-header{background:#263b50;color:white;padding:20px;text-align:center}
-nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:white}
-button{background:#176b55;color:white;border:0;padding:11px;border-radius:7px;cursor:pointer}
-nav button{flex:1}
-main{padding:12px;max-width:750px;margin:auto}
+header{background:#263b50;color:white;padding:18px;text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:white;position:sticky;top:0;z-index:2}
+button{background:#176b55;color:white;border:0;padding:11px;border-radius:7px;cursor:pointer;font-family:inherit}
+nav button{flex:1;min-width:85px}
+main{padding:12px;max-width:850px;margin:auto}
 section{display:none;background:white;padding:15px;border-radius:10px;margin-bottom:12px}
 section.active{display:block}
-input,select{box-sizing:border-box;width:100%;padding:12px;margin:6px 0 12px;border:1px solid #bbb;border-radius:6px;font-size:16px}
+input,select{box-sizing:border-box;width:100%;padding:11px;margin:6px 0 12px;border:1px solid #bbb;border-radius:6px;font-size:16px;font-family:inherit}
 label{font-size:14px}
-.item{border-bottom:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere}
-.small{font-size:13px;color:#666}
+.item{border-bottom:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere;line-height:1.9}
+.small{font-size:13px;color:#666;line-height:1.8}
 .danger{background:#b52d35}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.checkline{display:flex;gap:8px;align-items:center;margin:8px 0 14px;font-size:14px}
+.checkline input{width:auto;margin:0}
+h3{margin-top:4px}
+.notice{background:#fff5d9;border-radius:8px;padding:10px;line-height:1.8;font-size:13px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
 <h2>مبل خام</h2>
-<div>مدیریت فروش، انبار و حساب مشتریان</div>
+<div>مدیریت فروش، انبار، حساب مشتریان و هزینه‌ها</div>
 <div>واحد پول: تومان</div>
 </header>
 <nav>
@@ -33,62 +38,85 @@ label{font-size:14px}
 <button onclick="show('sale')">فروش</button>
 <button onclick="show('customers')">مشتری‌ها</button>
 <button onclick="show('accounts')">حساب‌ها</button>
+<button onclick="show('expenses')">هزینه‌ها</button>
+<button onclick="show('wood')">خرید چوب</button>
 </nav>
 <main>
 <section id="home" class="active">
-<h3>خلاصه فروشگاه</h3>
-<div id="summary"></div>
-<p class="small">اطلاعات در حافظه همین گوشی ذخیره می‌شود. مرورگر را پاک نکنید.</p>
+<h3>خلاصه فروشگاه</h3><div id="summary"></div>
+<p class="small">اطلاعات در حافظه همین گوشی ذخیره می‌شود. مرورگر را پاک نکنید. مرتب از قسمت حساب‌ها پشتیبان بگیرید.</p>
 </section>
-
 <section id="products">
 <h3>ثبت کالا در انبار</h3>
 <label>نام کالا یا مدل</label><input id="pname" placeholder="مثلاً مبل ترک">
-<label>قیمت تمام‌شده تولید (تومان)</label><input id="pcost" type="number" min="0">
-<label>قیمت فروش (تومان)</label><input id="pprice" type="number" min="0">
+<label>قیمت تمام‌شده تولید هر عدد (تومان)</label><input id="pcost" type="number" min="0">
+<label>قیمت فروش هر عدد (تومان)</label><input id="pprice" type="number" min="0">
 <label>تعداد موجودی</label><input id="pqty" type="number" min="0" value="1">
-<button onclick="addProduct()">ثبت کالا</button>
-<div id="plist"></div>
+<button onclick="addProduct()">ثبت کالا</button><div id="plist"></div>
 </section>
-
 <section id="sale">
 <h3>ثبت فروش</h3>
 <label>کالا</label><select id="sproduct"></select>
 <label>نام مشتری</label><input id="sname" placeholder="نام مشتری">
 <label>شماره تماس (اختیاری)</label><input id="sphone" placeholder="شماره تماس">
-<label>تعداد</label><input id="sqty" type="number" min="1" value="1">
-<label>قیمت فروش هر عدد (تومان)</label><input id="sprice" type="number" min="0">
+<div class="row"><div><label>تعداد</label><input id="sqty" type="number" min="1" value="1"></div><div><label>قیمت فروش هر عدد (تومان)</label><input id="sprice" type="number" min="0"></div></div>
 <label>مبلغ دریافتی الان (تومان)</label><input id="spaid" type="number" min="0" value="0">
-<button onclick="addSale()">ثبت فروش</button>
-<div id="slist"></div>
+<button onclick="addSale()">ثبت فروش</button><div id="slist"></div>
 </section>
-
-<section id="customers">
-<h3>حساب مشتریان</h3>
-<div id="clist"></div>
-</section>
-
+<section id="customers"><h3>حساب مشتریان</h3><div id="clist"></div></section>
 <section id="accounts">
 <h3>دریافت قسط</h3>
 <label>انتخاب مشتری بدهکار</label><select id="acustomer"></select>
 <label>مبلغ دریافتی (تومان)</label><input id="apayment" type="number" min="1">
 <button onclick="addPayment()">ثبت دریافت</button>
-<h3>گزارش فروش و سود</h3>
-<div id="report"></div>
-<button class="danger" onclick="backup()">خروجی پشتیبان اطلاعات</button>
+<h3>گزارش فروش و سود</h3><div id="report"></div>
+<p><button onclick="backup()">خروجی پشتیبان اطلاعات</button></p>
+<p class="small">پشتیبان را در جای امن نگه دارید. فایل پشتیبان شامل اطلاعات فروش و هزینه‌هاست.</p>
+</section>
+<section id="expenses">
+<h3>ثبت هزینه کارگاه و فروشگاه</h3>
+<label>پرداخت‌کننده</label><select id="epayer"><option value="امین">امین</option><option value="عباس">عباس</option></select>
+<label>نوع هزینه</label><select id="etype">
+<option>خرید چسب چوب</option><option>تیغ اره</option><option>جوش</option><option>چای</option><option>قند</option><option>سیب‌زمینی</option><option>روغن خوراکی</option><option>گوجه</option><option>نان</option><option>تخم‌مرغ</option><option>روغن دستگاه</option><option>گریس دستگاه</option><option>تعمیر دستگاه</option><option>آب</option><option>برق</option><option>گاز</option><option>دستمزد کارگر</option><option>کرایه حمل چوب</option><option>سایر هزینه‌ها</option>
+</select>
+<label>تاریخ</label><input id="edate" type="date">
+<label>مبلغ (تومان)</label><input id="eamount" type="number" min="1" placeholder="مبلغ هزینه">
+<label>شرح / نام کارگر / توضیحات</label><input id="edesc" placeholder="مثلاً دستمزد کارگر">
+<label class="checkline"><input id="eincost" type="checkbox"> این هزینه قبلاً در قیمت تمام‌شده کالاها حساب شده است</label>
+<button onclick="addExpense()">ثبت هزینه</button>
+<h3>گزارش هزینه‌ها</h3><div id="expenseReport"></div>
+<h3>هزینه‌های ثبت‌شده</h3><div id="elist"></div>
+</section>
+<section id="wood">
+<h3>ثبت خرید چوب</h3>
+<label>تاریخ خرید</label><input id="wdate" type="date">
+<label>نام فروشنده</label><input id="wvendor" placeholder="نام فروشنده چوب">
+<div class="row"><div><label>مقدار چوب (متر مکعب)</label><input id="wqty" type="number" min="0.001" step="0.001" placeholder="مثلاً 1.5"></div><div><label>قیمت هر متر مکعب (تومان)</label><input id="wprice" type="number" min="0" placeholder="قیمت واحد"></div></div>
+<label>کرایه حمل چوب (تومان)</label><input id="wfreight" type="number" min="0" value="0">
+<label>پرداخت‌کننده</label><select id="wpayer"><option value="امین">امین</option><option value="عباس">عباس</option></select>
+<label>توضیحات (اختیاری)</label><input id="wdesc" placeholder="نوع چوب یا توضیحات">
+<label class="checkline"><input id="wincost" type="checkbox"> مبلغ خرید چوب و کرایه قبلاً در قیمت تمام‌شده کالاها حساب شده است</label>
+<button onclick="addWood()">ثبت خرید چوب</button>
+<h3>جمع خرید چوب</h3><div id="woodReport"></div>
+<h3>خریدهای ثبت‌شده</h3><div id="wlist"></div>
 </section>
 </main>
 <script>
 const KEY='mob_kham_offline_v1';
 let db;
-try{db=JSON.parse(localStorage.getItem(KEY))||{products:[],sales:[],payments:[]}}
-catch(e){db={products:[],sales:[],payments:[]}}
+try{db=JSON.parse(localStorage.getItem(KEY))||{products:[],sales:[],payments:[]}}catch(e){db={products:[],sales:[],payments:[]}}
+db.products=Array.isArray(db.products)?db.products:[];
+db.sales=Array.isArray(db.sales)?db.sales:[];
+db.payments=Array.isArray(db.payments)?db.payments:[];
+db.expenses=Array.isArray(db.expenses)?db.expenses:[];
+db.woodPurchases=Array.isArray(db.woodPurchases)?db.woodPurchases:[];
+function today(){return new Date().toISOString().slice(0,10)}
 function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
 function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
 function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');render()}
 function addProduct(){
-let name=pname.value.trim(),cost=+pcost.value,price=+pprice.value,qty=+pqty.value;
-if(!name||pcost.value===''||pprice.value===''||qty<0||cost<0||price<0){alert('اطلاعات کالا را درست وارد کنید');return}
+let name=document.getElementById('pname').value.trim(),cost=+document.getElementById('pcost').value,price=+document.getElementById('pprice').value,qty=+document.getElementById('pqty').value;
+if(!name||document.getElementById('pcost').value===''||document.getElementById('pprice').value===''||qty<0||cost<0||price<0){alert('اطلاعات کالا را درست وارد کنید');return}
 db.products.push({id:Date.now(),name,cost,price,qty});
 pname.value='';pcost.value='';pprice.value='';pqty.value=1;save()
 }
@@ -107,17 +135,38 @@ if(amount>debt){alert('مبلغ از بدهی مشتری بیشتر است');ret
 db.payments.push({name,amount,date:new Date().toISOString()});apayment.value='';save()
 }
 function debtOf(name){return db.sales.filter(s=>s.name===name).reduce((a,s)=>a+s.qty*s.price-s.paid,0)-db.payments.filter(p=>p.name===name).reduce((a,p)=>a+p.amount,0)}
-function addProductStock(id){
-let p=db.products.find(x=>x.id===id),n=prompt('چند عدد به موجودی اضافه شود؟');
-if(n!==null&&Number.isInteger(Number(n))&&Number(n)>0){p.qty+=Number(n);save()}
+function addProductStock(id){let p=db.products.find(x=>x.id===id),n=prompt('چند عدد به موجودی اضافه شود؟');if(n!==null&&Number.isInteger(Number(n))&&Number(n)>0){p.qty+=Number(n);save()}}
+function addExpense(){
+let payer=epayer.value,type=etype.value,date=edate.value||today(),amount=+eamount.value,description=edesc.value.trim(),includedInCost=eincost.checked;
+if(!amount||amount<=0){alert('مبلغ هزینه را درست وارد کنید');return}
+db.expenses.push({id:Date.now(),payer,type,date,amount,description,includedInCost});
+eamount.value='';edesc.value='';eincost.checked=false;save();alert('هزینه ثبت شد')
 }
+function addWood(){
+let date=wdate.value||today(),vendor=wvendor.value.trim(),qty=+wqty.value,unitPrice=+wprice.value,freight=+wfreight.value,payer=wpayer.value,description=wdesc.value.trim(),includedInCost=wincost.checked;
+if(!vendor||!qty||qty<=0||wprice.value===''||unitPrice<0||freight<0){alert('نام فروشنده، مقدار چوب و قیمت را درست وارد کنید');return}
+db.woodPurchases.push({id:Date.now(),date,vendor,qty,unitPrice,woodAmount:qty*unitPrice,freight,payer,description,includedInCost});
+wvendor.value='';wqty.value='';wprice.value='';wfreight.value=0;wdesc.value='';wincost.checked=false;save();alert('خرید چوب ثبت شد')
+}
+function totalSales(){return db.sales.reduce((a,s)=>a+s.qty*s.price,0)}
+function grossProfit(){return db.sales.reduce((a,s)=>a+s.qty*(s.price-s.cost),0)}
+function allExpenses(){return db.expenses.reduce((a,e)=>a+Number(e.amount||0),0)+db.woodPurchases.reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0)+Number(w.freight||0),0)}
+function nonIncludedExpenses(){return db.expenses.filter(e=>!e.includedInCost).reduce((a,e)=>a+Number(e.amount||0),0)+db.woodPurchases.filter(w=>!w.includedInCost).reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0)+Number(w.freight||0),0)}
+function netProfit(){return grossProfit()-nonIncludedExpenses()}
+function sumByPayer(payer){return db.expenses.filter(e=>e.payer===payer).reduce((a,e)=>a+Number(e.amount||0),0)+db.woodPurchases.filter(w=>w.payer===payer).reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0)+Number(w.freight||0),0)}
+function monthKey(d){return String(d||'').slice(0,7)}
+function sumByPayerMonth(payer){let m=today().slice(0,7);return db.expenses.filter(e=>e.payer===payer&&monthKey(e.date)===m).reduce((a,e)=>a+Number(e.amount||0),0)+db.woodPurchases.filter(w=>w.payer===payer&&monthKey(w.date)===m).reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0)+Number(w.freight||0),0)}
 function render(){
 document.getElementById('summary').innerHTML=
 '<div class="item">تعداد مدل‌های انبار: '+db.products.length+'</div>'+
 '<div class="item">موجودی کل: '+db.products.reduce((a,p)=>a+p.qty,0)+'</div>'+
-'<div class="item">فروش ثبت‌شده: '+money(db.sales.reduce((a,s)=>a+s.qty*s.price,0))+'</div>'+
+'<div class="item">فروش ثبت‌شده: '+money(totalSales())+'</div>'+
 '<div class="item">بدهی مشتریان: '+money([...new Set(db.sales.map(s=>s.name))].reduce((a,n)=>a+Math.max(0,debtOf(n)),0))+'</div>'+
-'<div class="item">سود محاسباتی فروش: '+money(db.sales.reduce((a,s)=>a+s.qty*(s.price-s.cost),0))+'</div>';
+'<div class="item">سود بر اساس قیمت تمام‌شده: '+money(grossProfit())+'</div>'+
+'<div class="item">کل هزینه‌های ثبت‌شده: '+money(allExpenses())+'</div>'+
+'<div class="item"><b>سود خالص پس از هزینه‌های اضافی: '+money(netProfit())+'</b></div>'+
+'<div class="item">هزینه‌های امین: '+money(sumByPayer("امین"))+'</div>'+
+'<div class="item">هزینه‌های عباس: '+money(sumByPayer("عباس"))+'</div>';
 document.getElementById('plist').innerHTML=db.products.map(p=>'<div class="item"><b>'+esc(p.name)+'</b><br>تمام‌شده: '+money(p.cost)+'<br>فروش: '+money(p.price)+'<br>موجودی: '+p.qty+' <button onclick="addProductStock('+p.id+')">افزودن موجودی</button></div>').join('')||'هنوز کالایی ثبت نشده';
 document.getElementById('sproduct').innerHTML=db.products.filter(p=>p.qty>0).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — موجودی '+p.qty+'</option>').join('');
 sproduct.onchange=()=>{let p=db.products.find(x=>x.id===Number(sproduct.value));if(p)sprice.value=p.price};
@@ -126,13 +175,15 @@ document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'
 let names=[...new Set(db.sales.map(s=>s.name))];
 document.getElementById('clist').innerHTML=names.map(n=>'<div class="item"><b>'+esc(n)+'</b><br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'</div>').join('')||'هنوز فروشی ثبت نشده';
 document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(n=>'<option>'+esc(n)+'</option>').join('');
-document.getElementById('report').innerHTML='تعداد فروش‌ها: '+db.sales.length+'<br>کل فروش: '+money(db.sales.reduce((a,s)=>a+s.qty*s.price,0))+'<br>سود محاسباتی بر اساس قیمت تمام‌شده: '+money(db.sales.reduce((a,s)=>a+s.qty*(s.price-s.cost),0))+'<br>دریافتی اولیه و اقساط: '+money(db.sales.reduce((a,s)=>a+s.paid,0)+db.payments.reduce((a,p)=>a+p.amount,0));
+document.getElementById('report').innerHTML='تعداد فروش‌ها: '+db.sales.length+'<br>کل فروش: '+money(totalSales())+'<br>سود بر اساس قیمت تمام‌شده: '+money(grossProfit())+'<br>کل هزینه‌های ثبت‌شده: '+money(allExpenses())+'<br>هزینه‌های امین: '+money(sumByPayer("امین"))+'<br>هزینه‌های عباس: '+money(sumByPayer("عباس"))+'<br><b>سود خالص پس از هزینه‌های اضافی: '+money(netProfit())+'</b><br>دریافتی اولیه و اقساط: '+money(db.sales.reduce((a,s)=>a+s.paid,0)+db.payments.reduce((a,p)=>a+p.amount,0));
+document.getElementById('expenseReport').innerHTML='<div class="item">مجموع هزینه‌های امین (کل): '+money(sumByPayer("امین"))+'</div><div class="item">مجموع هزینه‌های عباس (کل): '+money(sumByPayer("عباس"))+'</div><div class="item"><b>هزینه امین در ماه جاری: '+money(sumByPayerMonth("امین"))+'</b></div><div class="item"><b>هزینه عباس در ماه جاری: '+money(sumByPayerMonth("عباس"))+'</b></div><div class="item">کل هزینه‌ها با خرید چوب: '+money(allExpenses())+'</div><div class="item">هزینه‌هایی که جدا از قیمت تمام‌شده از سود کم می‌شوند: '+money(nonIncludedExpenses())+'</div> ';
+document.getElementById('elist').innerHTML=db.expenses.slice().reverse().map(e=>'<div class="item"><b>'+esc(e.type)+'</b> — '+esc(e.payer)+'<br>تاریخ: '+esc(e.date)+'<br>مبلغ: '+money(e.amount)+'<br>'+esc(e.description||'بدون توضیح')+'<br>'+(e.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'</div>').join('')||'هنوز هزینه‌ای ثبت نشده';
+document.getElementById('woodReport').innerHTML='<div class="item">جمع مقدار چوب: '+Number(db.woodPurchases.reduce((a,w)=>a+Number(w.qty||0),0)).toLocaleString('fa-IR')+' متر مکعب</div><div class="item">جمع مبلغ خرید چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0),0))+'</div><div class="item">جمع کرایه چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.freight||0),0))+'</div>';
+document.getElementById('wlist').innerHTML=db.woodPurchases.slice().reverse().map(w=>'<div class="item"><b>فروشنده: '+esc(w.vendor)+'</b><br>تاریخ: '+esc(w.date)+'<br>مقدار: '+Number(w.qty).toLocaleString('fa-IR')+' متر مکعب<br>قیمت هر متر مکعب: '+money(w.unitPrice)+'<br>مبلغ چوب: '+money(w.woodAmount||w.qty*w.unitPrice)+'<br>کرایه: '+money(w.freight)+'<br>پرداخت‌کننده: '+esc(w.payer)+'<br>'+esc(w.description||'')+'<br>'+(w.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'</div>').join('')||'هنوز خرید چوبی ثبت نشده';
 }
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function backup(){
-let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poshtiban-mob-kham.json';a.click();URL.revokeObjectURL(url)
-}
-render();
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poshtiban-mob-kham.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+edate.value=today();wdate.value=today();render();
 </script>
 </body>
 </html>
