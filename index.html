@@ -57,7 +57,7 @@ h3{margin-top:4px}
 <section id="sale">
 <h3>ثبت فروش</h3>
 <label>کالا</label><select id="sproduct"></select>
-<label>نام مشتری</label><input id="sname" placeholder="نام مشتری">
+<label>نام مشتری</label><input id="sname" list="customerOptions" placeholder="نام مشتری را وارد یا انتخاب کنید"><datalist id="customerOptions"></datalist>
 <label>شماره تماس (اختیاری)</label><input id="sphone" placeholder="شماره تماس">
 <div class="row"><div><label>تعداد</label><input id="sqty" type="number" min="1" value="1"></div><div><label>قیمت فروش هر عدد (تومان)</label><input id="sprice" type="number" min="0"></div></div>
 <label>مبلغ دریافتی الان (تومان)</label><input id="spaid" type="number" min="0" value="0">
@@ -71,7 +71,7 @@ h3{margin-top:4px}
 <button onclick="addPayment()">ثبت دریافت</button>
 <h3>گزارش فروش و سود</h3><div id="report"></div>
 <p><button onclick="backup()">خروجی پشتیبان اطلاعات</button></p>
-<p class="small">پشتیبان را در جای امن نگه دارید. فایل پشتیبان شامل اطلاعات فروش و هزینه‌هاست.</p>
+<p class="small">پشتیبان را در جای امن نگه دارید. فایل پشتیبان شامل اطلاعات فروش و هزینه‌هاست.</p><label>بازیابی اطلاعات از فایل پشتیبان</label><input id="restoreFile" type="file" accept=".json,application/json"><button onclick="restoreBackup()">بازیابی نسخه پشتیبان</button>
 </section>
 <section id="expenses">
 <h3>ثبت هزینه کارگاه و فروشگاه</h3>
@@ -171,9 +171,10 @@ document.getElementById('plist').innerHTML=db.products.map(p=>'<div class="item"
 document.getElementById('sproduct').innerHTML=db.products.filter(p=>p.qty>0).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — موجودی '+p.qty+'</option>').join('');
 sproduct.onchange=()=>{let p=db.products.find(x=>x.id===Number(sproduct.value));if(p)sprice.value=p.price};
 if(db.products.find(p=>p.qty>0)&&!sprice.value){sprice.value=db.products.find(p=>p.qty>0).price}
-document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'+db.sales.slice().reverse().slice(0,30).map(s=>'<div class="item">'+esc(s.name)+' — '+esc(s.product)+'<br>جمع: '+money(s.qty*s.price)+' | دریافتی اولیه: '+money(s.paid)+'<br>باقی: '+money(Math.max(0,s.qty*s.price-s.paid))+'</div>').join('');
+document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'+db.sales.slice().reverse().slice(0,30).map(s=>'<div class="item">'+esc(s.name)+' — '+esc(s.product)+'<br>تعداد سفارش: '+Number(s.qty).toLocaleString('fa-IR')+' عدد<br>جمع: '+money(s.qty*s.price)+' | دریافتی اولیه: '+money(s.paid)+'<br>باقی: '+money(Math.max(0,s.qty*s.price-s.paid))+'</div>').join('');
 let names=[...new Set(db.sales.map(s=>s.name))];
-document.getElementById('clist').innerHTML=names.map(n=>'<div class="item"><b>'+esc(n)+'</b><br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'</div>').join('')||'هنوز فروشی ثبت نشده';
+document.getElementById('clist').innerHTML=names.map(n=>{let orders=db.sales.filter(s=>s.name===n);let detail=orders.map(s=>esc(s.product)+' — '+Number(s.qty).toLocaleString('fa-IR')+' عدد').join('<br>');return '<div class="item"><b>'+esc(n)+'</b><br><b>سفارش‌ها و مدل کار:</b><br>'+detail+'<br>تعداد کل سفارش: '+orders.reduce((a,s)=>a+Number(s.qty||0),0).toLocaleString('fa-IR')+' عدد<br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'</div>'}).join('')||'هنوز فروشی ثبت نشده';
+document.getElementById('customerOptions').innerHTML=names.map(n=>'<option value="'+esc(n)+'"></option>').join('');
 document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(n=>'<option>'+esc(n)+'</option>').join('');
 document.getElementById('report').innerHTML='تعداد فروش‌ها: '+db.sales.length+'<br>کل فروش: '+money(totalSales())+'<br>سود بر اساس قیمت تمام‌شده: '+money(grossProfit())+'<br>کل هزینه‌های ثبت‌شده: '+money(allExpenses())+'<br>هزینه‌های امین: '+money(sumByPayer("امین"))+'<br>هزینه‌های عباس: '+money(sumByPayer("عباس"))+'<br><b>سود خالص پس از هزینه‌های اضافی: '+money(netProfit())+'</b><br>دریافتی اولیه و اقساط: '+money(db.sales.reduce((a,s)=>a+s.paid,0)+db.payments.reduce((a,p)=>a+p.amount,0));
 document.getElementById('expenseReport').innerHTML='<div class="item">مجموع هزینه‌های امین (کل): '+money(sumByPayer("امین"))+'</div><div class="item">مجموع هزینه‌های عباس (کل): '+money(sumByPayer("عباس"))+'</div><div class="item"><b>هزینه امین در ماه جاری: '+money(sumByPayerMonth("امین"))+'</b></div><div class="item"><b>هزینه عباس در ماه جاری: '+money(sumByPayerMonth("عباس"))+'</b></div><div class="item">کل هزینه‌ها با خرید چوب: '+money(allExpenses())+'</div><div class="item">هزینه‌هایی که جدا از قیمت تمام‌شده از سود کم می‌شوند: '+money(nonIncludedExpenses())+'</div> ';
@@ -182,7 +183,8 @@ document.getElementById('woodReport').innerHTML='<div class="item">جمع مقد
 document.getElementById('wlist').innerHTML=db.woodPurchases.slice().reverse().map(w=>'<div class="item"><b>فروشنده: '+esc(w.vendor)+'</b><br>تاریخ: '+esc(w.date)+'<br>مقدار: '+Number(w.qty).toLocaleString('fa-IR')+' متر مکعب<br>قیمت هر متر مکعب: '+money(w.unitPrice)+'<br>مبلغ چوب: '+money(w.woodAmount||w.qty*w.unitPrice)+'<br>کرایه: '+money(w.freight)+'<br>پرداخت‌کننده: '+esc(w.payer)+'<br>'+esc(w.description||'')+'<br>'+(w.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'</div>').join('')||'هنوز خرید چوبی ثبت نشده';
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poshtiban-mob-kham.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function backup(){try{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poshtiban-mob-kham.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch(e){alert('ساخت فایل پشتیبان انجام نشد. دوباره تلاش کنید.')}}
+function restoreBackup(){let f=document.getElementById('restoreFile').files[0];if(!f){alert('اول فایل پشتیبان JSON را انتخاب کنید');return}let reader=new FileReader();reader.onload=()=>{try{let d=JSON.parse(reader.result);if(!d||!Array.isArray(d.products)||!Array.isArray(d.sales)){throw new Error('invalid')}if(!confirm('اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟'))return;db={products:d.products||[],sales:d.sales||[],payments:d.payments||[],expenses:d.expenses||[],woodPurchases:d.woodPurchases||[]};save();alert('بازیابی اطلاعات انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست')}};reader.readAsText(f)}
 edate.value=today();wdate.value=today();render();
 </script>
 </body>
