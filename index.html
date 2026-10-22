@@ -31,7 +31,7 @@ h3{margin-top:4px}
 <header>
 <h2>مبل خام</h2>
 <div>مدیریت فروش، انبار، حساب مشتریان و هزینه‌ها</div>
-<div>واحد پول: تومان</div><div class="topbar"><button onclick="changePassword()">تغییر رمز</button><button class="danger" onclick="lockApp()">خروج</button></div>
+<div>واحد پول: تومان</div><div class="topbar"><button onclick="saveNow()">ذخیره اطلاعات</button><button onclick="changePassword()">تغییر رمز</button><button class="danger" onclick="lockApp()">خروج</button></div>
 </header>
 <nav>
 <button onclick="show('home')">خانه</button>
@@ -79,7 +79,7 @@ h3{margin-top:4px}
 <h3>ثبت هزینه کارگاه و فروشگاه</h3>
 <label>پرداخت‌کننده</label><select id="epayer"><option value="امین">امین</option><option value="عباس">عباس</option></select>
 <label>نوع هزینه</label><select id="etype">
-<option>خرید چسب چوب</option><option>تیغ اره</option><option>جوش</option><option>چای</option><option>قند</option><option>سیب‌زمینی</option><option>روغن خوراکی</option><option>گوجه</option><option>نان</option><option>تخم‌مرغ</option><option>روغن دستگاه</option><option>گریس دستگاه</option><option>تعمیر دستگاه</option><option>آب</option><option>برق</option><option>گاز</option><option>دستمزد کارگر</option><option>کرایه حمل چوب</option><option>سایر هزینه‌ها</option>
+<option>خرید چسب چوب</option><option>هزینه سی ان سی</option><option>تیغ اره</option><option>جوش</option><option>چای</option><option>قند</option><option>سیب‌زمینی</option><option>روغن خوراکی</option><option>گوجه</option><option>نان</option><option>تخم‌مرغ</option><option>روغن دستگاه</option><option>گریس دستگاه</option><option>تعمیر دستگاه</option><option>آب</option><option>برق</option><option>گاز</option><option>دستمزد کارگر</option><option>کرایه حمل چوب</option><option>سایر هزینه‌ها</option>
 </select>
 <label>تاریخ</label><input id="edate" type="date">
 <label>مبلغ (تومان)</label><input id="eamount" type="number" min="1" placeholder="مبلغ هزینه">
@@ -115,6 +115,15 @@ db.woodPurchases=Array.isArray(db.woodPurchases)?db.woodPurchases:[];
 db.sales=db.sales.map(s=>({...s,seller:s.seller||'نامشخص'}));
 function today(){return new Date().toISOString().slice(0,10)}
 function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function saveNow(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(db));
+    render();
+    alert('اطلاعات با موفقیت در حافظه همین گوشی ذخیره شد.');
+  }catch(e){
+    alert('ذخیره اطلاعات انجام نشد. لطفاً فضای خالی گوشی را بررسی کنید.');
+  }
+}
 function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
 function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');render()}
 function addProduct(){
@@ -194,15 +203,27 @@ function backup(){
     const area=document.getElementById('backupLinkArea');
     area.innerHTML='';
     const link=document.createElement('a');
-    link.href=url;link.download='poshtiban-mob-kham-'+today()+'.json';
-    link.textContent='برای دانلود فایل پشتیبان اینجا بزنید';
-    link.style.display='inline-block';link.style.padding='12px';link.style.background='#176b55';link.style.color='white';link.style.borderRadius='7px';link.style.textDecoration='none';
+    link.href=url;
+    link.download='poshtiban-mob-kham-'+today()+'.json';
+    link.textContent='دانلود فایل پشتیبان (روی این نوشته بزنید)';
+    link.style.display='inline-block';
+    link.style.padding='12px';
+    link.style.margin='6px 0';
+    link.style.background='#176b55';
+    link.style.color='white';
+    link.style.borderRadius='7px';
+    link.style.textDecoration='none';
+    link.setAttribute('download','poshtiban-mob-kham-'+today()+'.json');
     area.appendChild(link);
-    const note=document.createElement('div');note.className='small';
-    note.textContent='اگر دانلود خودکار انجام نشد، روی لینک سبز بالا بزنید. فایل را در پوشه Downloads نگه دارید.';
+    const note=document.createElement('div');
+    note.className='small';
+    note.textContent='در بعضی نسخه‌های آفلاین، دانلود خودکار مسدود می‌شود. روی لینک سبز بالا بزنید؛ اگر باز هم دانلود نشد، برنامه باید امکان اشتراک‌گذاری/ذخیره فایل در گوشی را داشته باشد.';
     area.appendChild(note);
-    link.click();
-  }catch(err){alert('ساخت فایل پشتیبان انجام نشد. یک بار دیگر امتحان کنید.')}
+    // Do not revoke the URL immediately: embedded Android WebViews can need the link to remain active.
+    window.setTimeout(()=>{try{URL.revokeObjectURL(url)}catch(e){}},120000);
+  }catch(err){
+    alert('ساخت فایل پشتیبان ناموفق بود. لطفاً دوباره امتحان کنید.');
+  }
 }
 function restoreBackup(){
   const f=document.getElementById('restoreFile').files[0];
