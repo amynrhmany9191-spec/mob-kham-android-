@@ -13,7 +13,7 @@ nav button{flex:1;min-width:85px}
 main{padding:12px;max-width:850px;margin:auto}
 section{display:none;background:white;padding:15px;border-radius:10px;margin-bottom:12px}
 section.active{display:block}
-input,select{box-sizing:border-box;width:100%;padding:11px;margin:6px 0 12px;border:1px solid #bbb;border-radius:6px;font-size:16px;font-family:inherit}
+input,select,textarea{box-sizing:border-box;width:100%;padding:11px;margin:6px 0 12px;border:1px solid #bbb;border-radius:6px;font-size:16px;font-family:inherit}textarea{min-height:180px;direction:ltr;text-align:left}
 label{font-size:14px}
 .item{border-bottom:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere;line-height:1.9}
 .small{font-size:13px;color:#666;line-height:1.8}
@@ -72,15 +72,16 @@ h3{margin-top:4px}
 <label>مبلغ دریافتی (تومان)</label><input id="apayment" type="number" min="1">
 <button onclick="addPayment()">ثبت دریافت</button>
 <h3>گزارش فروش و سود</h3><div id="report"></div><h3>دریافت‌های ثبت‌شده</h3><div id="paymentList"></div>
-<p><button onclick="backup()">آماده‌کردن فایل پشتیبان</button></p><div id="backupLinkArea" class="item"></div><label>بازیابی اطلاعات از فایل پشتیبان</label><input id="restoreFile" type="file" accept=".json,application/json"><button onclick="restoreBackup()">بازیابی پشتیبان</button>
+<p><button onclick="backup()">آماده‌کردن فایل پشتیبان</button></p><div id="backupLinkArea" class="item"></div><label>اگر دانلود کار نکرد: متن پشتیبان را کپی کنید و در یک فایل متنی نگه دارید</label><textarea id="backupText" placeholder="بعد از زدن آماده‌کردن فایل پشتیبان، متن اینجا نمایش داده می‌شود"></textarea><button onclick="copyBackupText()">انتخاب و کپی متن پشتیبان</button><hr><label>بازیابی از فایل پشتیبان</label><input id="restoreFile" type="file" accept=".json,application/json"><label>یا متن پشتیبان را اینجا بچسبانید</label><textarea id="restoreText" placeholder="متن فایل پشتیبان JSON را اینجا بچسبانید"></textarea><button onclick="restoreBackup()">بازیابی پشتیبان</button>
 <p class="small">پشتیبان را در جای امن نگه دارید. فایل پشتیبان شامل اطلاعات فروش و هزینه‌هاست.</p>
 </section>
 <section id="expenses">
 <h3>ثبت هزینه کارگاه و فروشگاه</h3>
 <label>پرداخت‌کننده</label><select id="epayer"><option value="امین">امین</option><option value="عباس">عباس</option></select>
-<label>نوع هزینه</label><select id="etype">
+<label>نوع هزینه</label><select id="etype" onchange="toggleCncModel()">
 <option>خرید چسب چوب</option><option>هزینه سی ان سی</option><option>تیغ اره</option><option>جوش</option><option>چای</option><option>قند</option><option>سیب‌زمینی</option><option>روغن خوراکی</option><option>گوجه</option><option>نان</option><option>تخم‌مرغ</option><option>روغن دستگاه</option><option>گریس دستگاه</option><option>تعمیر دستگاه</option><option>آب</option><option>برق</option><option>گاز</option><option>دستمزد کارگر</option><option>کرایه حمل چوب</option><option>سایر هزینه‌ها</option>
 </select>
+<div id="cncModelArea" style="display:none"><label>انتخاب مدل کار (هزینه سی‌ان‌سی)</label><select id="emodel"><option value="">انتخاب مدل</option><option>لورنزو</option><option>ترک</option><option>لگنی</option><option>اریو</option><option>فرانسوی</option><option>سایر مدل‌ها</option></select></div>
 <label>تاریخ</label><input id="edate" type="date">
 <label>مبلغ (تومان)</label><input id="eamount" type="number" min="1" placeholder="مبلغ هزینه">
 <label>شرح / نام کارگر / توضیحات</label><input id="edesc" placeholder="مثلاً دستمزد کارگر">
@@ -148,11 +149,13 @@ db.payments.push({name,amount,date:new Date().toISOString()});apayment.value='';
 }
 function debtOf(name){return db.sales.filter(s=>s.name===name).reduce((a,s)=>a+s.qty*s.price-s.paid,0)-db.payments.filter(p=>p.name===name).reduce((a,p)=>a+p.amount,0)}
 function addProductStock(id){let p=db.products.find(x=>x.id===id),n=prompt('چند عدد به موجودی اضافه شود؟');if(n!==null&&Number.isInteger(Number(n))&&Number(n)>0){p.qty+=Number(n);save()}}
+function toggleCncModel(){const isCnc=document.getElementById('etype').value==='هزینه سی ان سی';document.getElementById('cncModelArea').style.display=isCnc?'block':'none';}
 function addExpense(){
-let payer=epayer.value,type=etype.value,date=edate.value||today(),amount=+eamount.value,description=edesc.value.trim(),includedInCost=eincost.checked;
+let payer=epayer.value,type=etype.value,model=(type==='هزینه سی ان سی'?document.getElementById('emodel').value:''),date=edate.value||today(),amount=+eamount.value,description=edesc.value.trim(),includedInCost=eincost.checked;
 if(!amount||amount<=0){alert('مبلغ هزینه را درست وارد کنید');return}
-db.expenses.push({id:Date.now(),payer,type,date,amount,description,includedInCost});
-eamount.value='';edesc.value='';eincost.checked=false;save();alert('هزینه ثبت شد')
+if(type==='هزینه سی ان سی'&&!model){alert('لطفاً مدل کار سی‌ان‌سی را انتخاب کنید');return}
+db.expenses.push({id:Date.now(),payer,type,model,date,amount,description,includedInCost});
+eamount.value='';edesc.value='';eincost.checked=false;document.getElementById('emodel').value='';save();alert('هزینه ثبت شد')
 }
 function addWood(){
 let date=wdate.value||today(),vendor=wvendor.value.trim(),qty=+wqty.value,unitPrice=+wprice.value,freight=+wfreight.value,payer=wpayer.value,description=wdesc.value.trim(),includedInCost=wincost.checked;
@@ -190,7 +193,7 @@ document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(
 document.getElementById('report').innerHTML='تعداد فروش‌ها: '+db.sales.length+'<br>کل فروش: '+money(totalSales())+'<br>سود بر اساس قیمت تمام‌شده: '+money(grossProfit())+'<br>کل هزینه‌های ثبت‌شده: '+money(allExpenses())+'<br>هزینه‌های امین: '+money(sumByPayer("امین"))+'<br>هزینه‌های عباس: '+money(sumByPayer("عباس"))+'<br><b>سود خالص پس از هزینه‌های اضافی: '+money(netProfit())+'</b><br>دریافتی اولیه و اقساط: '+money(db.sales.reduce((a,s)=>a+s.paid,0)+db.payments.reduce((a,p)=>a+p.amount,0));
 document.getElementById('paymentList').innerHTML=db.payments.slice().reverse().map((p,i)=>'<div class="item"><b>'+esc(p.name)+'</b><br>مبلغ: '+money(p.amount)+'<br>تاریخ: '+esc(p.date||'')+'<br><button class="mini" onclick="editPayment('+p.id+')">ویرایش</button><button class="mini danger" onclick="deletePayment('+p.id+')">حذف</button></div>').join('')||'هنوز دریافتی ثبت نشده';
 document.getElementById('expenseReport').innerHTML='<div class="item">مجموع هزینه‌های امین (کل): '+money(sumByPayer("امین"))+'</div><div class="item">مجموع هزینه‌های عباس (کل): '+money(sumByPayer("عباس"))+'</div><div class="item"><b>هزینه امین در ماه جاری: '+money(sumByPayerMonth("امین"))+'</b></div><div class="item"><b>هزینه عباس در ماه جاری: '+money(sumByPayerMonth("عباس"))+'</b></div><div class="item">کل هزینه‌ها با خرید چوب: '+money(allExpenses())+'</div><div class="item">هزینه‌هایی که جدا از قیمت تمام‌شده از سود کم می‌شوند: '+money(nonIncludedExpenses())+'</div> ';
-document.getElementById('elist').innerHTML=db.expenses.slice().reverse().map(e=>'<div class="item"><b>'+esc(e.type)+'</b> — '+esc(e.payer)+'<br>تاریخ: '+esc(e.date)+'<br>مبلغ: '+money(e.amount)+'<br>'+esc(e.description||'بدون توضیح')+'<br>'+(e.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'<br><button class="mini" onclick="editExpense('+e.id+')">ویرایش</button><button class="mini danger" onclick="deleteExpense('+e.id+')">حذف</button></div>').join('')||'هنوز هزینه‌ای ثبت نشده';
+document.getElementById('elist').innerHTML=db.expenses.slice().reverse().map(e=>'<div class="item"><b>'+esc(e.type)+'</b> — '+esc(e.payer)+(e.model?'<br>مدل کار: '+esc(e.model):'')+'<br>تاریخ: '+esc(e.date)+'<br>مبلغ: '+money(e.amount)+'<br>'+esc(e.description||'بدون توضیح')+'<br>'+(e.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'<br><button class="mini" onclick="editExpense('+e.id+')">ویرایش</button><button class="mini danger" onclick="deleteExpense('+e.id+')">حذف</button></div>').join('')||'هنوز هزینه‌ای ثبت نشده';
 document.getElementById('woodReport').innerHTML='<div class="item">جمع مقدار چوب: '+Number(db.woodPurchases.reduce((a,w)=>a+Number(w.qty||0),0)).toLocaleString('fa-IR')+' متر مکعب</div><div class="item">جمع مبلغ خرید چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0),0))+'</div><div class="item">جمع کرایه چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.freight||0),0))+'</div>';
 document.getElementById('wlist').innerHTML=db.woodPurchases.slice().reverse().map(w=>'<div class="item"><b>فروشنده: '+esc(w.vendor)+'</b><br>تاریخ: '+esc(w.date)+'<br>مقدار: '+Number(w.qty).toLocaleString('fa-IR')+' متر مکعب<br>قیمت هر متر مکعب: '+money(w.unitPrice)+'<br>مبلغ چوب: '+money(w.woodAmount||w.qty*w.unitPrice)+'<br>کرایه: '+money(w.freight)+'<br>پرداخت‌کننده: '+esc(w.payer)+'<br>'+esc(w.description||'')+'<br>'+(w.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'<br><button class="mini" onclick="editWood('+w.id+')">ویرایش</button><button class="mini danger" onclick="deleteWood('+w.id+')">حذف</button></div>').join('')||'هنوز خرید چوبی ثبت نشده';
 }
@@ -198,54 +201,19 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function backup(){
   try{
     const data=JSON.stringify({...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham'},null,2);
-    const blob=new Blob([data],{type:'application/json;charset=utf-8'});
-    const url=URL.createObjectURL(blob);
-    const area=document.getElementById('backupLinkArea');
-    area.innerHTML='';
-    const link=document.createElement('a');
-    link.href=url;
-    link.download='poshtiban-mob-kham-'+today()+'.json';
-    link.textContent='دانلود فایل پشتیبان (روی این نوشته بزنید)';
-    link.style.display='inline-block';
-    link.style.padding='12px';
-    link.style.margin='6px 0';
-    link.style.background='#176b55';
-    link.style.color='white';
-    link.style.borderRadius='7px';
-    link.style.textDecoration='none';
-    link.setAttribute('download','poshtiban-mob-kham-'+today()+'.json');
-    area.appendChild(link);
-    const note=document.createElement('div');
-    note.className='small';
-    note.textContent='در بعضی نسخه‌های آفلاین، دانلود خودکار مسدود می‌شود. روی لینک سبز بالا بزنید؛ اگر باز هم دانلود نشد، برنامه باید امکان اشتراک‌گذاری/ذخیره فایل در گوشی را داشته باشد.';
-    area.appendChild(note);
-    // Do not revoke the URL immediately: embedded Android WebViews can need the link to remain active.
-    window.setTimeout(()=>{try{URL.revokeObjectURL(url)}catch(e){}},120000);
-  }catch(err){
-    alert('ساخت فایل پشتیبان ناموفق بود. لطفاً دوباره امتحان کنید.');
-  }
+    document.getElementById('backupText').value=data;
+    const area=document.getElementById('backupLinkArea');area.innerHTML='';
+    const blob=new Blob([data],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;link.download='poshtiban-mob-kham-'+today()+'.json';link.textContent='دانلود فایل پشتیبان (اگر کار کرد، روی این نوشته بزنید)';link.style.display='inline-block';link.style.padding='12px';link.style.margin='6px 0';link.style.background='#176b55';link.style.color='white';link.style.borderRadius='7px';link.style.textDecoration='none';area.appendChild(link);
+    const note=document.createElement('div');note.className='small';note.textContent='اگر لینک دانلود کار نکرد، متن پشتیبان در کادر پایین آماده است؛ روی «انتخاب و کپی متن پشتیبان» بزنید و آن را در یک فایل متنی ذخیره کنید.';area.appendChild(note);
+    setTimeout(()=>{try{URL.revokeObjectURL(url)}catch(e){}},120000);
+  }catch(err){alert('ساخت پشتیبان ناموفق بود: '+err.message)}
 }
+function copyBackupText(){const t=document.getElementById('backupText');if(!t.value){backup();}t.focus();t.select();t.setSelectionRange(0,t.value.length);alert('متن انتخاب شد. اگر منوی کپی ظاهر نشد، روی متن نگه دارید و «کپی» را بزنید. سپس آن را در یادداشت گوشی ذخیره کنید.');}
 function restoreBackup(){
-  const f=document.getElementById('restoreFile').files[0];
-  if(!f)return alert('ابتدا فایل پشتیبان را انتخاب کنید');
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const x=JSON.parse(reader.result);
-      if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)||!Array.isArray(x.payments||[]))throw Error('bad backup');
-      if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;
-      db={
-        products:Array.isArray(x.products)?x.products:[],
-        sales:Array.isArray(x.sales)?x.sales:[],
-        payments:Array.isArray(x.payments)?x.payments:[],
-        expenses:Array.isArray(x.expenses)?x.expenses:[],
-        woodPurchases:Array.isArray(x.woodPurchases)?x.woodPurchases:[]
-      };
-      save();alert('بازیابی انجام شد');
-    }catch(e){alert('فایل پشتیبان معتبر نیست یا قابل خواندن نیست')}
-  };
-  reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود');
-  reader.readAsText(f);
+  const f=document.getElementById('restoreFile').files[0];const pasted=document.getElementById('restoreText').value.trim();
+  const applyText=(raw)=>{try{const x=JSON.parse(raw);if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)||!Array.isArray(x.payments||[]))throw Error('bad backup');if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;db={products:Array.isArray(x.products)?x.products:[],sales:Array.isArray(x.sales)?x.sales:[],payments:Array.isArray(x.payments)?x.payments:[],expenses:Array.isArray(x.expenses)?x.expenses:[],woodPurchases:Array.isArray(x.woodPurchases)?x.woodPurchases:[]};save();alert('بازیابی انجام شد');}catch(e){alert('متن یا فایل پشتیبان معتبر نیست یا کامل کپی نشده است')}};
+  if(pasted){applyText(pasted);return;}if(!f)return alert('فایل پشتیبان را انتخاب کنید یا متن پشتیبان را بچسبانید');const reader=new FileReader();reader.onload=()=>applyText(reader.result);reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود');reader.readAsText(f);
 }
 function editSale(id){
   const s=db.sales.find(x=>x.id===id);if(!s)return;
@@ -310,12 +278,13 @@ function editExpense(id){
   const e=db.expenses.find(x=>x.id===id);if(!e)return;
   const payer=prompt('پرداخت‌کننده: امین یا عباس',e.payer);if(payer===null)return;
   const type=prompt('نوع هزینه',e.type);if(type===null)return;
+  const model=type.trim()==='هزینه سی ان سی'?prompt('مدل کار سی‌ان‌سی (لورنزو، ترک، لگنی، اریو، فرانسوی)',e.model||''):'';if(type.trim()==='هزینه سی ان سی'&&model===null)return;
   const date=prompt('تاریخ هزینه (مثلاً 2026-10-22)',e.date||today());if(date===null)return;
   const amount=prompt('مبلغ هزینه',e.amount);if(amount===null)return;
   const desc=prompt('شرح هزینه',e.description||'');if(desc===null)return;
   const included=prompt('آیا در قیمت تمام‌شده حساب شده؟ 1=بله، 0=خیر',e.includedInCost?'1':'0');if(included===null)return;
   if(!type.trim()||!date.trim()||!Number.isFinite(+amount)||+amount<=0)return alert('مقادیر معتبر نیست');
-  Object.assign(e,{payer:payer.trim()==='عباس'?'عباس':'امین',type:type.trim(),date:date.trim(),amount:+amount,description:desc,includedInCost:included.trim()==='1'});save();
+  Object.assign(e,{payer:payer.trim()==='عباس'?'عباس':'امین',type:type.trim(),model:model||'',date:date.trim(),amount:+amount,description:desc,includedInCost:included.trim()==='1'});save();
 }
 function deleteExpense(id){if(confirm('این هزینه حذف شود؟')){db.expenses=db.expenses.filter(e=>e.id!==id);save()}}
 function editWood(id){
