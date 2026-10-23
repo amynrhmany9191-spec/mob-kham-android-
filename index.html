@@ -116,20 +116,30 @@ db.woodPurchases=Array.isArray(db.woodPurchases)?db.woodPurchases:[];
 db.sales=db.sales.map(s=>({...s,seller:s.seller||'نامشخص'}));
 function today(){return new Date().toISOString().slice(0,10)}
 function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
-function downloadJsonFile(filename,data){
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
-  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-}
 function saveNow(){
-  try{localStorage.setItem(KEY,JSON.stringify(db));render();downloadJsonFile('اطلاعات-فروشگاه-مبل-خام-'+today()+'.json',{...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham'});alert('اطلاعات در حافظه گوشی ذخیره شد و درخواست ذخیره فایل هم انجام شد. اگر پنجره دانلود آمد، ذخیره را تأیید کن.');}
-  catch(e){alert('ذخیره انجام نشد: '+e.message)}
+  try{
+    localStorage.setItem(KEY,JSON.stringify(db));
+    render();
+    const data=JSON.stringify({...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham'},null,2);
+    downloadJsonFile(data,'etelaat-mob-kham-'+today()+'.json');
+    alert('اطلاعات در حافظه برنامه ذخیره شد. اگر پنجره ذخیره فایل باز نشد، از بخش حساب گزینه فایل پشتیبان را بزنید.');
+  }catch(e){ alert('ذخیره اطلاعات یا ساخت فایل ناموفق بود: '+e.message); }
+}
+function downloadJsonFile(data,filename){
+  const blob=new Blob([data],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='block';a.textContent='دانلود فایل '+filename;
+  a.style.padding='12px';a.style.margin='8px 0';a.style.background='#176b55';a.style.color='#fff';a.style.borderRadius='7px';a.style.textDecoration='none';
+  const area=document.getElementById('backupLinkArea');
+  if(area){area.innerHTML='';area.appendChild(a);}
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
 function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');render()}
 function addProduct(){
 let name=document.getElementById('pname').value.trim(),cost=+document.getElementById('pcost').value,price=+document.getElementById('pprice').value,qty=+document.getElementById('pqty').value;
 if(!name||document.getElementById('pcost').value===''||document.getElementById('pprice').value===''||qty<0||cost<0||price<0){alert('اطلاعات کالا را درست وارد کنید');return}
-if(db.products.some(p=>String(p.name||'').trim().toLocaleLowerCase()===name.toLocaleLowerCase())){alert('کالایی با همین نام قبلاً ثبت شده است. از همان کالا گزینه «ویرایش» یا «افزودن موجودی» را بزنید؛ نام تکراری ثبت نشد.');return}
 db.products.push({id:Date.now(),name,cost,price,qty});
 pname.value='';pcost.value='';pprice.value='';pqty.value=1;save()
 }
@@ -148,12 +158,6 @@ if(amount>debt){alert('مبلغ از بدهی مشتری بیشتر است');ret
 db.payments.push({name,amount,date:new Date().toISOString()});apayment.value='';save()
 }
 function debtOf(name){return db.sales.filter(s=>s.name===name).reduce((a,s)=>a+s.qty*s.price-s.paid,0)-db.payments.filter(p=>p.name===name).reduce((a,p)=>a+p.amount,0)}
-function debtBySeller(seller){
-  const salesDebt=db.sales.filter(s=>(s.seller||'امین')===seller).reduce((a,s)=>a+Math.max(0,Number(s.qty||0)*Number(s.price||0)-Number(s.paid||0)),0);
-  const allDebt=db.sales.reduce((a,s)=>a+Math.max(0,Number(s.qty||0)*Number(s.price||0)-Number(s.paid||0)),0);
-  const allPayments=db.payments.reduce((a,p)=>a+Number(p.amount||0),0);
-  return Math.max(0,salesDebt-(allDebt>0?allPayments*salesDebt/allDebt:0));
-}
 function addProductStock(id){let p=db.products.find(x=>x.id===id),n=prompt('چند عدد به موجودی اضافه شود؟');if(n!==null&&Number.isInteger(Number(n))&&Number(n)>0){p.qty+=Number(n);save()}}
 function refreshCncModels(){const sel=document.getElementById('emodel');if(!sel)return;const current=sel.value;const names=[...new Set(['لورنزو','ترک','لگنی','اریو','فرانسوی','سایر مدل‌ها',...db.products.map(p=>String(p.name||'').trim()).filter(Boolean)])];sel.innerHTML='<option value="">انتخاب مدل</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');if(current&&names.includes(current))sel.value=current;}
 function toggleCncModel(){const isCnc=document.getElementById('etype').value==='هزینه سی ان سی';refreshCncModels();document.getElementById('cncModelArea').style.display=isCnc?'block':'none';}
@@ -184,9 +188,7 @@ document.getElementById('summary').innerHTML=
 '<div class="item">تعداد مدل‌های انبار: '+db.products.length+'</div>'+
 '<div class="item">موجودی کل: '+db.products.reduce((a,p)=>a+p.qty,0)+'</div>'+
 '<div class="item">فروش ثبت‌شده: '+money(totalSales())+'</div>'+
-'<div class="item">بدهی کل مشتریان: '+money([...new Set(db.sales.map(s=>s.name))].reduce((a,n)=>a+Math.max(0,debtOf(n)),0))+'</div>'+
-'<div class="item">بدهی مشتریان به امین: '+money(debtBySeller('امین'))+'</div>'+
-'<div class="item">بدهی مشتریان به عباس: '+money(debtBySeller('عباس'))+'</div>'+
+'<div class="item">بدهی مشتریان: '+money([...new Set(db.sales.map(s=>s.name))].reduce((a,n)=>a+Math.max(0,debtOf(n)),0))+'</div>'+
 '<div class="item">سود بر اساس قیمت تمام‌شده: '+money(grossProfit())+'</div>'+
 '<div class="item">کل هزینه‌های ثبت‌شده: '+money(allExpenses())+'</div>'+
 '<div class="item"><b>سود خالص پس از هزینه‌های اضافی: '+money(netProfit())+'</b></div>'+
@@ -197,7 +199,7 @@ document.getElementById('sproduct').innerHTML=db.products.filter(p=>p.qty>0).map
 sproduct.onchange=()=>{let p=db.products.find(x=>x.id===Number(sproduct.value));if(p)sprice.value=p.price};
 if(db.products.find(p=>p.qty>0)&&!sprice.value){sprice.value=db.products.find(p=>p.qty>0).price}
 document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'+db.sales.slice().reverse().slice(0,50).map(s=>'<div class="item">'+esc(s.name)+' — '+esc(s.product)+'<br>تعداد: '+s.qty+' | فروشنده: '+esc(s.seller||'نامشخص')+'<br>تاریخ و ساعت: '+esc(new Date(s.date).toLocaleString('fa-IR'))+'<br>جمع: '+money(s.qty*s.price)+' | دریافتی اولیه: '+money(s.paid)+'<br>باقی: '+money(Math.max(0,s.qty*s.price-s.paid))+'<br><button class="mini" onclick="editSale('+s.id+')">ویرایش</button><button class="mini danger" onclick="deleteSale('+s.id+')">حذف</button></div>').join('');
-let names=[...new Set(db.sales.map(s=>s.name))];document.getElementById('customerNames').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');
+let names=[...new Set([...db.sales.map(s=>s.name),...db.payments.map(p=>p.name)].filter(Boolean))];document.getElementById('customerNames').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');
 document.getElementById('clist').innerHTML=names.map(n=>{let ss=db.sales.filter(s=>s.name===n),total=ss.reduce((a,s)=>a+s.qty*s.price,0),items=[...new Set(ss.map(s=>s.product+' ('+s.qty+' عدد)'))];return '<div class="item"><b>'+esc(n)+'</b><br>سفارش‌ها: '+items.map(esc).join('، ')+'<br>مبلغ کل خرید: '+money(total)+'<br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'<br><button class="mini" onclick="editCustomer('+JSON.stringify(n).replace(/</g,'\\u003c')+')">ویرایش اطلاعات مشتری</button></div>'}).join('')||'هنوز فروشی ثبت نشده';
 document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(n=>'<option>'+esc(n)+'</option>').join('');
 document.getElementById('report').innerHTML='تعداد فروش‌ها: '+db.sales.length+'<br>کل فروش: '+money(totalSales())+'<br>سود بر اساس قیمت تمام‌شده: '+money(grossProfit())+'<br>کل هزینه‌های ثبت‌شده: '+money(allExpenses())+'<br>هزینه‌های امین: '+money(sumByPayer("امین"))+'<br>هزینه‌های عباس: '+money(sumByPayer("عباس"))+'<br><b>سود خالص پس از هزینه‌های اضافی: '+money(netProfit())+'</b><br>دریافتی اولیه و اقساط: '+money(db.sales.reduce((a,s)=>a+s.paid,0)+db.payments.reduce((a,p)=>a+p.amount,0));
@@ -208,15 +210,23 @@ document.getElementById('woodReport').innerHTML='<div class="item">جمع مقد
 document.getElementById('wlist').innerHTML=db.woodPurchases.slice().reverse().map(w=>'<div class="item"><b>فروشنده: '+esc(w.vendor)+'</b><br>تاریخ: '+esc(w.date)+'<br>مقدار: '+Number(w.qty).toLocaleString('fa-IR')+' متر مکعب<br>قیمت هر متر مکعب: '+money(w.unitPrice)+'<br>مبلغ چوب: '+money(w.woodAmount||w.qty*w.unitPrice)+'<br>کرایه: '+money(w.freight)+'<br>پرداخت‌کننده: '+esc(w.payer)+'<br>'+esc(w.description||'')+'<br>'+(w.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'<br><button class="mini" onclick="editWood('+w.id+')">ویرایش</button><button class="mini danger" onclick="deleteWood('+w.id+')">حذف</button></div>').join('')||'هنوز خرید چوبی ثبت نشده';
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function backup(){
+async function backup(){
   try{
-    const data={...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham'};
-    document.getElementById('backupText').value=JSON.stringify(data,null,2);
+    const data=JSON.stringify({...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham'},null,2);
+    document.getElementById('backupText').value=data;
     const filename='poshtiban-mob-kham-'+today()+'.json';
-    const area=document.getElementById('backupLinkArea');area.innerHTML='';
-    const btn=document.createElement('button');btn.textContent='ذخیره فایل پشتیبان در گوشی';btn.onclick=()=>downloadJsonFile(filename,data);area.appendChild(btn);
-    const note=document.createElement('div');note.className='small';note.textContent='روی دکمه سبز بزن؛ اگر مرورگر اجازه دهد فایل JSON در پوشه Downloads ذخیره می‌شود. اگر چند بار پشتیبان بگیری، ممکن است برای نام تکراری شماره اضافه شود.';area.appendChild(note);
-    downloadJsonFile(filename,data);
+    const area=document.getElementById('backupLinkArea');
+    if(area)area.innerHTML='';
+    // Offer a native save/share dialog where supported; always leave a visible download link as fallback.
+    let shared=false;
+    try{
+      const file=new File([data],filename,{type:'application/json'});
+      if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'فایل پشتیبان فروشگاه مبل خام'}); shared=true;
+      }
+    }catch(e){ if(e && e.name==='AbortError'){ if(area)area.textContent='ذخیره لغو شد؛ لینک دانلود زیر را بزنید.'; } }
+    downloadJsonFile(data,filename);
+    if(area){const note=document.createElement('div');note.className='item';note.textContent=shared?'فایل برای ذخیره آماده شد. اگر ذخیره نشده، لینک دانلود را بزنید.':'اگر دانلود خودکار انجام نشد، روی لینک سبز دانلود فایل بزنید و در پوشه Downloads ذخیره کنید.';area.appendChild(note);}
   }catch(err){alert('ساخت فایل پشتیبان ناموفق بود: '+err.message)}
 }
 function copyBackupText(){const t=document.getElementById('backupText');if(!t.value){backup();}t.focus();t.select();t.setSelectionRange(0,t.value.length);alert('متن انتخاب شد. اگر منوی کپی ظاهر نشد، روی متن نگه دارید و «کپی» را بزنید. سپس آن را در یادداشت گوشی ذخیره کنید.');}
@@ -266,15 +276,14 @@ function editProduct(id){
 }
 function deleteProduct(id){if(!confirm('این کالا حذف شود؟'))return;db.products=db.products.filter(p=>p.id!==id);save()}
 function editCustomer(oldName){
-  const sales=db.sales.filter(s=>String(s.name||'')===String(oldName));
-  const currentPhone=(sales.find(s=>s.phone)||{}).phone||'';
+  const sales=db.sales.filter(s=>s.name===oldName);const payments=db.payments.filter(p=>p.name===oldName);if(!sales.length&&!payments.length){alert('اطلاعاتی برای این مشتری پیدا نشد');return;}
   const newName=prompt('نام مشتری',oldName);if(newName===null)return;
-  const phone=prompt('شماره تماس مشتری',currentPhone);if(phone===null)return;
+  const currentPhone=(sales.find(s=>s.phone)||{}).phone||'';
+  const phone=prompt('شماره تماس مشتری (برای همه سفارش‌های این مشتری)',currentPhone);if(phone===null)return;
   if(!newName.trim())return alert('نام مشتری خالی نباشد');
-  if(newName.trim()!==oldName && db.sales.some(s=>s.name===newName.trim())){if(!confirm('این نام از قبل وجود دارد. سفارش‌ها و پرداخت‌ها با هم ادغام شوند؟'))return;}
   sales.forEach(s=>{s.name=newName.trim();s.phone=phone.trim()});
   db.payments.filter(p=>p.name===oldName).forEach(p=>p.name=newName.trim());
-  save();alert('اطلاعات مشتری ذخیره شد.');
+  save();
 }
 function editPayment(id){
   const p=db.payments.find(x=>x.id===id);if(!p)return;
