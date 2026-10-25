@@ -41,6 +41,7 @@ h3{margin-top:4px}
 <button onclick="show('accounts')">فایل پشتیبان</button>
 <button onclick="show('expenses')">هزینه‌ها</button>
 <button onclick="show('wood')">خرید چوب</button>
+<button onclick="show('brokenFrames')">کلاف‌های شکسته</button>
 </nav>
 <main>
 <section id="home" class="active">
@@ -99,6 +100,16 @@ h3{margin-top:4px}
 <h3>جمع خرید چوب</h3><div id="woodReport"></div>
 <h3>خریدهای ثبت‌شده</h3><div id="wlist"></div>
 </section>
+<section id="brokenFrames">
+<h3>ثبت کلاف‌های شکسته</h3>
+<label>نوع کالا</label><select id="bfType" onchange="refreshBrokenParts()"><option value="مبل">مبل</option><option value="صندلی">صندلی</option><option value="کاناپه">کاناپه</option><option value="دستک میز ساده">دستک میز ساده</option><option value="جلومبلی دوطبقه">جلومبلی دوطبقه</option></select>
+<label>قطعه شکسته</label><select id="bfPart"></select>
+<label>تعداد</label><input id="bfQty" type="number" min="1" step="1" value="1">
+<label>تاریخ (شمسی)</label><input id="bfDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۸/۰۲">
+<label>توضیحات (اختیاری)</label><input id="bfNote" placeholder="توضیحات اضافی">
+<button onclick="addBrokenFrame()">ثبت کلاف شکسته</button>
+<h3>کلاف‌های شکسته ثبت‌شده</h3><div id="bfList"></div>
+</section>
 </main>
 <script>
 const KEY='mob_kham_offline_v1';
@@ -110,6 +121,7 @@ db.payments=Array.isArray(db.payments)?db.payments:[];
 db.expenses=Array.isArray(db.expenses)?db.expenses:[];
 db.woodPurchases=Array.isArray(db.woodPurchases)?db.woodPurchases:[];
 db.expenseTypes=Array.isArray(db.expenseTypes)?db.expenseTypes:[];
+db.brokenFrames=Array.isArray(db.brokenFrames)?db.brokenFrames:[];
 db.sales=db.sales.map(s=>({...s,seller:s.seller||'نامشخص'}));
 function today(){return new Date().toISOString().slice(0,10)}
 function jalaliDateFromISO(iso){if(!iso)return '';const d=new Date(String(iso).slice(0,10)+'T12:00:00Z');if(Number.isNaN(d.getTime()))return String(iso);const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).formatToParts(d);const v={};parts.forEach(p=>v[p.type]=p.value);return v.year+'/'+v.month+'/'+v.day}
@@ -208,6 +220,16 @@ function netProfit(){return grossProfit()-nonIncludedExpenses()}
 function sumByPayer(payer){return db.expenses.filter(e=>e.payer===payer).reduce((a,e)=>a+Number(e.amount||0),0)+db.woodPurchases.filter(w=>w.payer===payer).reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0)+Number(w.freight||0),0)}
 function monthKey(d){return String(d||'').slice(0,7)}
 function sumByPayerMonth(payer){let m=today().slice(0,7);return db.expenses.filter(e=>e.payer===payer&&monthKey(e.date)===m).reduce((a,e)=>a+Number(e.amount||0),0)+db.woodPurchases.filter(w=>w.payer===payer&&monthKey(w.date)===m).reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0)+Number(w.freight||0),0)}
+const brokenFrameParts={
+ 'مبل':['زیردسته','تاج','قید جلو','دسته','گوش','پایه عقب','قید بغل','قید پشت'],
+ 'صندلی':['پایه جلو','تاج','قید','پایه عقب','قید بغل','قید پشت'],
+ 'کاناپه':['زیردسته','تاج','قید جلو','دسته','گوش','پایه عقب','قید بغل','قید پشت'],
+ 'دستک میز ساده':['پایه عسلی','پایه جلومبلی','قید عسلی','قید جلومبلی'],
+ 'جلومبلی دوطبقه':['پایه','قید ۸۰','قید ۱۰۰']
+};
+function refreshBrokenParts(){const type=document.getElementById('bfType').value;const sel=document.getElementById('bfPart');const old=sel.value;sel.innerHTML=(brokenFrameParts[type]||[]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');if((brokenFrameParts[type]||[]).includes(old))sel.value=old;}
+function addBrokenFrame(){const type=document.getElementById('bfType').value,part=document.getElementById('bfPart').value,qty=Number(document.getElementById('bfQty').value),date=document.getElementById('bfDate').value.trim()||todayJalali(),note=document.getElementById('bfNote').value.trim();if(!part||!Number.isInteger(qty)||qty<1)return alert('قطعه و تعداد را درست وارد کنید');if(!/^\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}$/.test(date.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))))return alert('تاریخ را به شکل شمسی مانند ۱۴۰۵/۰۸/۰۲ وارد کنید');db.brokenFrames.push({id:Date.now(),type,part,qty,date,note});document.getElementById('bfQty').value=1;document.getElementById('bfNote').value='';save();}
+function deleteBrokenFrame(id){if(confirm('این مورد از کلاف‌های شکسته حذف شود؟')){db.brokenFrames=db.brokenFrames.filter(x=>x.id!==id);save();}}
 function render(){
 syncExpenseTypes();
 refreshCncModels();
@@ -232,6 +254,7 @@ document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'
 let names=[...new Set([...db.sales.map(s=>s.name),...db.payments.map(p=>p.name)].map(n=>String(n||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));document.getElementById('customerNames').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');const soldCustomer=document.getElementById('soldCustomer');if(soldCustomer){const selected=soldCustomer.value;soldCustomer.innerHTML='<option value="">انتخاب مشتری قبلی (اختیاری)</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');if(names.includes(selected))soldCustomer.value=selected;}
 document.getElementById('clist').innerHTML=names.map(n=>{let ss=db.sales.filter(s=>s.name===n),total=ss.reduce((a,s)=>a+s.qty*s.price,0),items=[...new Set(ss.map(s=>s.product+' ('+s.qty+' عدد)'))];return '<div class="item"><b>'+esc(n)+'</b><br>سفارش‌ها: '+items.map(esc).join('، ')+'<br>مبلغ کل خرید: '+money(total)+'<br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'</div>'}).join('')||'هنوز فروشی ثبت نشده';
 document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(n=>'<option>'+esc(n)+'</option>').join('');
+document.getElementById('bfList').innerHTML=db.brokenFrames.slice().reverse().map(b=>'<div class="item"><b>'+esc(b.type)+' — '+esc(b.part)+'</b><br>تعداد: '+Number(b.qty||0)+'<br>تاریخ: '+esc(b.date||'')+(b.note?'<br>توضیحات: '+esc(b.note):'')+'<br><button class="mini danger" onclick="deleteBrokenFrame('+b.id+')">حذف</button></div>').join('')||'هنوز کلاف شکسته‌ای ثبت نشده';
 document.getElementById('expenseReport').innerHTML='<div class="item">مجموع هزینه‌های امین (کل): '+money(sumByPayer("امین"))+'</div><div class="item">مجموع هزینه‌های عباس (کل): '+money(sumByPayer("عباس"))+'</div><div class="item"><b>هزینه امین در ماه جاری: '+money(sumByPayerMonth("امین"))+'</b></div><div class="item"><b>هزینه عباس در ماه جاری: '+money(sumByPayerMonth("عباس"))+'</b></div><div class="item">کل هزینه‌ها با خرید چوب: '+money(allExpenses())+'</div><div class="item">هزینه‌هایی که جدا از قیمت تمام‌شده از سود کم می‌شوند: '+money(nonIncludedExpenses())+'</div> ';
 document.getElementById('elist').innerHTML=db.expenses.slice().reverse().map(e=>'<div class="item"><b>'+esc(e.type)+'</b> — '+esc(e.payer)+(e.model?'<br>مدل کار: '+esc(e.model):'')+'<br>تاریخ: '+esc(jalaliDateFromISO(e.date))+'<br>مبلغ: '+money(e.amount)+'<br>'+esc(e.description||'بدون توضیح')+'<br>'+(e.includedInCost?'داخل قیمت تمام‌شده حساب شده':'از سود خالص کم می‌شود')+'<br><button class="mini" onclick="editExpense('+e.id+')">ویرایش</button><button class="mini danger" onclick="deleteExpense('+e.id+')">حذف</button></div>').join('')||'هنوز هزینه‌ای ثبت نشده';
 document.getElementById('woodReport').innerHTML='<div class="item">جمع مقدار چوب: '+Number(db.woodPurchases.reduce((a,w)=>a+Number(w.qty||0),0)).toLocaleString('fa-IR')+' متر مکعب</div><div class="item">جمع مبلغ خرید چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.woodAmount||w.qty*w.unitPrice||0),0))+'</div><div class="item">جمع کرایه چوب: '+money(db.woodPurchases.reduce((a,w)=>a+Number(w.freight||0),0))+'</div>';
@@ -262,7 +285,7 @@ async function backup(){
 function copyBackupText(){const t=document.getElementById('backupText');if(!t.value){backup();}t.focus();t.select();t.setSelectionRange(0,t.value.length);alert('متن انتخاب شد. اگر منوی کپی ظاهر نشد، روی متن نگه دارید و «کپی» را بزنید. سپس آن را در یادداشت گوشی ذخیره کنید.');}
 function restoreBackup(){
   const f=document.getElementById('restoreFile').files[0];const pasted=document.getElementById('restoreText').value.trim();
-  const applyText=(raw)=>{try{const x=JSON.parse(raw);if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)||!Array.isArray(x.payments||[]))throw Error('bad backup');if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;db={products:Array.isArray(x.products)?x.products:[],sales:Array.isArray(x.sales)?x.sales:[],payments:Array.isArray(x.payments)?x.payments:[],expenses:Array.isArray(x.expenses)?x.expenses:[],woodPurchases:Array.isArray(x.woodPurchases)?x.woodPurchases:[],expenseTypes:Array.isArray(x.expenseTypes)?x.expenseTypes:[]};save();alert('بازیابی انجام شد');}catch(e){alert('متن یا فایل پشتیبان معتبر نیست یا کامل کپی نشده است')}};
+  const applyText=(raw)=>{try{const x=JSON.parse(raw);if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)||!Array.isArray(x.payments||[]))throw Error('bad backup');if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;db={products:Array.isArray(x.products)?x.products:[],sales:Array.isArray(x.sales)?x.sales:[],payments:Array.isArray(x.payments)?x.payments:[],expenses:Array.isArray(x.expenses)?x.expenses:[],woodPurchases:Array.isArray(x.woodPurchases)?x.woodPurchases:[],expenseTypes:Array.isArray(x.expenseTypes)?x.expenseTypes:[],brokenFrames:Array.isArray(x.brokenFrames)?x.brokenFrames:[]};save();alert('بازیابی انجام شد');}catch(e){alert('متن یا فایل پشتیبان معتبر نیست یا کامل کپی نشده است')}};
   if(pasted){applyText(pasted);return;}if(!f)return alert('فایل پشتیبان را انتخاب کنید یا متن پشتیبان را بچسبانید');const reader=new FileReader();reader.onload=()=>applyText(reader.result);reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود');reader.readAsText(f);
 }
 function editSale(id){
@@ -357,7 +380,7 @@ function unlockApp(){let pass=document.getElementById('loginPass').value, saved=
 function lockApp(){document.getElementById('loginOverlay').style.display='flex';document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none';document.getElementById('loginPass').value=''}
 function changePassword(){let old=prompt('رمز فعلی را وارد کن');if(old===null)return;if(getHash(old)!==localStorage.getItem('mob_kham_pass'))return alert('رمز فعلی اشتباه است');let n=prompt('رمز جدید (حداقل ۴ نویسه)');if(n===null)return;if(n.length<4)return alert('رمز باید حداقل ۴ نویسه باشد');localStorage.setItem('mob_kham_pass',getHash(n));alert('رمز تغییر کرد')}
 (function initLock(){if(localStorage.getItem('mob_kham_pass')){document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none'}else{document.getElementById('confirmWrap').style.display='block'}})();
-edate.value=todayJalali();wdate.value=today();render();
+edate.value=todayJalali();wdate.value=today();document.getElementById('bfDate').value=todayJalali();refreshBrokenParts();render();
 </script>
 </body>
 </html>
