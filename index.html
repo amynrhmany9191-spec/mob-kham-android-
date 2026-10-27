@@ -176,7 +176,7 @@ async function shareBackupFile(data,filename){
       return true;
     }
   }catch(nativeErr){
-    // اگر ذخیره مستقیم در این گوشی پشتیبانی نشد، پنجره اشتراک‌گذاری فایل را امتحان کن.
+    // اگر ذخیره بومی در دسترس نبود، پنجره اشتراک‌گذاری فایل را امتحان کن.
     try{
       const file=new File([data],filename,{type:'application/json'});
       if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
@@ -184,9 +184,16 @@ async function shareBackupFile(data,filename){
         alert('پنجره ذخیره/اشتراک‌گذاری باز شد؛ گزینه «Files»، «ذخیره در دستگاه» یا Downloads را انتخاب کن.');
         return true;
       }
-    }catch(e){ if(e && e.name==='AbortError') return false; }
+    }catch(e){ if(e && e.name==='AbortError') { alert('ذخیره لغو شد. لینک دانلود فایل در همین صفحه باقی است.'); return false; } }
   }
-  alert('ذخیره خودکار فایل در این نسخه در دسترس نیست. از لینک دانلود سبز استفاده کن؛ اگر دانلود شروع نشد، متن پشتیبان را کپی کن.');
+  // آخرین راه: شروع دانلود مستقیم و باقی گذاشتن لینک قابل لمس در صفحه.
+  try{
+    const area=document.getElementById('backupLinkArea');
+    let link=area && area.querySelector('a[download]');
+    if(!link){showBackupDownload(data,filename);link=document.querySelector('#backupLinkArea a[download]');}
+    if(link){link.click();alert('درخواست دانلود فایل پشتیبان ارسال شد. اگر دانلود شروع نشد، روی دکمه سبز «دانلود فایل پشتیبان» در همین صفحه بزن.');return true;}
+  }catch(downloadErr){}
+  alert('فایل ساخته شد و متن آن در کادر پشتیبان است؛ روی لینک دانلود سبز بزن یا متن را کپی کن.');
   return false;
 }
 async function saveNow(){
