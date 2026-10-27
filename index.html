@@ -111,12 +111,7 @@ h3{margin-top:4px}
 <h3>کلاف‌های شکسته ثبت‌شده</h3><div id="bfList"></div>
 </section>
 </main>
-<script type="module">
-// افزونه‌های بومی برای ذخیره واقعی فایل در نسخه Android/Capacitor
-import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
-window.mobKhamNativeBackupReady = Promise.resolve({ Filesystem, Directory, Encoding, Share });
-</script>
+<script type="module" src="/backup-native.js"></script>
 <script>
 const KEY='mob_kham_offline_v1';
 let db;
