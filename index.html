@@ -155,7 +155,8 @@ function showBackupDownload(data,filename){
   area.appendChild(note);
 }
 async function shareBackupFile(data,filename){
-  // ابتدا تلاش برای ذخیره فایل در پوشه Documents گوشی با افزونه بومی Capacitor
+  // در اندروید فایل موقت ساخته می‌شود و از پنجره اشتراک‌گذاری سیستم
+  // می‌توان آن را در Files / Downloads ذخیره کرد؛ Cache را به‌عنوان Documents جا نمی‌زنیم.
   try{
     const native = await Promise.race([
       window.mobKhamNativeBackupReady || Promise.reject(new Error('افزونه ذخیره فایل آماده نیست')),
@@ -164,36 +165,42 @@ async function shareBackupFile(data,filename){
     const result = await native.Filesystem.writeFile({
       path: filename,
       data,
-      directory: native.Directory.Documents,
+      directory: native.Directory.Cache,
       encoding: native.Encoding.UTF8,
       recursive: true
     });
     if(result && result.uri){
-      // یک نسخه هم در پنجره اشتراک‌گذاری پیشنهاد می‌شود تا کاربر بتواند محل دیگری انتخاب کند.
-      try { await native.Share.share({ title:'فایل پشتیبان فروشگاه مبل خام', text:'فایل پشتیبان اطلاعات فروشگاه مبل خام', files:[result.uri] }); }
-      catch(shareErr) { /* فایل در Documents ذخیره شده؛ لغو پنجره اشتراک‌گذاری مشکلی ندارد */ }
-      alert('فایل پشتیبان ذخیره شد. نام فایل: '+filename+'\nدر پوشه Documents گوشی دنبالش بگرد.');
+      await native.Share.share({
+        title:'فایل پشتیبان فروشگاه مبل خام',
+        text:'برای نگهداری نسخه پشتیبان، گزینه Files یا Downloads را انتخاب کنید.',
+        files:[result.uri],
+        dialogTitle:'ذخیره فایل پشتیبان'
+      });
+      alert('پنجره اشتراک‌گذاری باز شد. برای ذخیره واقعی، گزینه Files / ذخیره در دستگاه / Downloads را انتخاب کنید.');
       return true;
     }
   }catch(nativeErr){
-    // اگر ذخیره بومی در دسترس نبود، پنجره اشتراک‌گذاری فایل را امتحان کن.
+    if(nativeErr && nativeErr.name==='AbortError'){
+      alert('پنجره ذخیره بسته شد. برای ذخیره فایل، دوباره روی دکمه سبز بزنید.');
+      return false;
+    }
+    // مرورگرهای دارای اشتراک‌گذاری فایل
     try{
       const file=new File([data],filename,{type:'application/json'});
       if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
         await navigator.share({files:[file],title:'فایل پشتیبان فروشگاه مبل خام'});
-        alert('پنجره ذخیره/اشتراک‌گذاری باز شد؛ گزینه «Files»، «ذخیره در دستگاه» یا Downloads را انتخاب کن.');
+        alert('برای نگهداری فایل، در پنجره بازشده Files یا Downloads را انتخاب کنید.');
         return true;
       }
-    }catch(e){ if(e && e.name==='AbortError') { alert('ذخیره لغو شد. لینک دانلود فایل در همین صفحه باقی است.'); return false; } }
+    }catch(e){
+      if(e && e.name==='AbortError') return false;
+    }
   }
-  // آخرین راه: شروع دانلود مستقیم و باقی گذاشتن لینک قابل لمس در صفحه.
-  try{
-    const area=document.getElementById('backupLinkArea');
-    let link=area && area.querySelector('a[download]');
-    if(!link){showBackupDownload(data,filename);link=document.querySelector('#backupLinkArea a[download]');}
-    if(link){link.click();alert('درخواست دانلود فایل پشتیبان ارسال شد. اگر دانلود شروع نشد، روی دکمه سبز «دانلود فایل پشتیبان» در همین صفحه بزن.');return true;}
-  }catch(downloadErr){}
-  alert('فایل ساخته شد و متن آن در کادر پشتیبان است؛ روی لینک دانلود سبز بزن یا متن را کپی کن.');
+  // پشتیبان همچنان در صفحه آماده است؛ کاربر باید لینک دانلود را لمس کند.
+  const area=document.getElementById('backupLinkArea');
+  let link=area && area.querySelector('a[download]');
+  if(!link){showBackupDownload(data,filename);link=document.querySelector('#backupLinkArea a[download]');}
+  alert('فایل آماده است. اگر پنجره ذخیره باز نشد، روی لینک سبز «دانلود فایل پشتیبان» در همین صفحه بزن.');
   return false;
 }
 async function saveNow(){
