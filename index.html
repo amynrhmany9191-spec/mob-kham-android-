@@ -25,6 +25,7 @@ h3{margin-top:4px}
 .notice{background:#fff5d9;border-radius:8px;padding:10px;line-height:1.8;font-size:13px}
 @media(max-width:520px){.row{grid-template-columns:1fr}}
 #loginOverlay{position:fixed;inset:0;background:#f2f4f7;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}#loginBox{background:white;padding:22px;border-radius:12px;width:100%;max-width:360px;box-shadow:0 4px 20px #0002}#loginBox h3{text-align:center}.mini{padding:6px 9px;margin:3px;font-size:12px}.danger{background:#b52d35}.topbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}</style>
+<script type="module" src="/backup-native.js"></script>
 </head>
 <body>
 <div id="loginOverlay"><div id="loginBox"><h3 id="loginTitle">تعریف رمز برنامه</h3><p id="loginHint" class="small">برای محافظت از اطلاعات، یک رمز انتخاب کن.</p><label>رمز ورود</label><div class="row"><input id="loginPass" type="password" autocomplete="current-password" placeholder="رمز دلخواه"><button type="button" class="mini" onclick="togglePassword('loginPass',this)">نمایش 👁️</button></div><div id="confirmWrap"><label>تکرار رمز</label><div class="row"><input id="confirmPass" type="password" placeholder="تکرار رمز"><button type="button" class="mini" onclick="togglePassword('confirmPass',this)">نمایش 👁️</button></div></div><button onclick="unlockApp()">ورود / ذخیره رمز</button></div></div>
@@ -151,27 +152,41 @@ function showBackupDownload(data,filename){
   area.appendChild(note);
 }
 async function shareBackupFile(data,filename){
-  // Prefer writing a real file directly instead of opening Android's app-sharing chooser.
+  // Native bridge is loaded by Vite from backup-native.js. Try direct file write,
+  // then open Android share sheet with an actual file URI as a fallback.
   try{
     const native = await Promise.race([
-      window.mobKhamNativeBackupReady || Promise.reject(new Error('افزونه ذخیره فایل آماده نیست')),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error('مهلت آماده‌سازی تمام شد')),7000))
+      window.mobKhamNativeBackupReady || Promise.reject(new Error('افزونه ذخیره فایل بارگذاری نشده است')),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('مهلت آماده‌سازی تمام شد')),10000))
     ]);
-    const result = await native.Filesystem.writeFile({
-      path: filename,
-      data,
-      directory: native.Directory.Documents,
+    try {
+      const result = await native.Filesystem.writeFile({
+        path: filename, data,
+        directory: native.Directory.Documents,
+        encoding: native.Encoding.UTF8,
+        recursive: true
+      });
+      if(result && result.uri){
+        alert('فایل پشتیبان ذخیره شد: '+filename+'\nدر برنامه «فایل‌های من» گوشی، پوشه Documents را بررسی کن.');
+        return true;
+      }
+    } catch(writeError) {
+      // Some Android versions restrict direct writes to Documents; use share sheet below.
+    }
+    const cached = await native.Filesystem.writeFile({
+      path: filename, data,
+      directory: native.Directory.Cache,
       encoding: native.Encoding.UTF8,
       recursive: true
     });
-    if(result && result.uri){
-      alert('فایل پشتیبان ذخیره شد. نام فایل: '+filename+'\nدر برنامه «فایل‌های من» گوشی، پوشه Documents را بررسی کن.');
+    if(cached && cached.uri){
+      await native.Share.share({title:'فایل پشتیبان مبل خام', text:'فایل پشتیبان اطلاعات فروشگاه مبل خام', url:cached.uri, dialogTitle:'ذخیره فایل پشتیبان در گوشی'});
       return true;
     }
-    throw new Error('مسیر فایل ذخیره‌شده برنگشت');
+    throw new Error('فایل موقت ساخته نشد');
   }catch(err){
     showBackupDownload(data,filename);
-    alert('ذخیره مستقیم فایل انجام نشد. لینک سبز «دانلود فایل پشتیبان (روش جایگزین)» در همین صفحه را بزن.');
+    alert('ذخیره مستقیم در این نسخه فعال نشد. لینک سبز «دانلود فایل پشتیبان» در همین صفحه را لمس کن. اگر لینک هم کار نکرد، متن پشتیبان پایین صفحه آماده است. جزئیات: '+(err && err.message ? err.message : err));
     return false;
   }
 }
