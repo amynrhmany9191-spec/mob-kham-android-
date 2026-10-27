@@ -143,65 +143,37 @@ function showBackupDownload(data,filename){
   const blob=new Blob([data],{type:'application/json;charset=utf-8'});
   currentBackupUrl=URL.createObjectURL(blob);
   const link=document.createElement('a');
-  link.href=currentBackupUrl;link.download=filename;link.textContent='⬇️ دانلود فایل پشتیبان';
+  link.href=currentBackupUrl;link.download=filename;link.textContent='⬇️ دانلود فایل پشتیبان (روش جایگزین)';
   link.style.cssText='display:block;padding:14px;margin:8px 0;background:#176b55;color:white;border-radius:8px;text-align:center;text-decoration:none;font-weight:bold';
   area.appendChild(link);
-  const shareBtn=document.createElement('button');
-  shareBtn.type='button';shareBtn.textContent='ذخیره فایل پشتیبان در گوشی / انتخاب محل ذخیره';shareBtn.style.margin='8px 0';
-  shareBtn.onclick=()=>shareBackupFile(data,filename);
-  area.appendChild(shareBtn);
   const note=document.createElement('div');note.className='notice';
-  note.textContent='ابتدا برنامه تلاش می‌کند فایل را در پوشه Documents گوشی ذخیره کند. اگر این امکان در گوشی فعال نبود، پنجره ذخیره/اشتراک‌گذاری باز می‌شود؛ گزینه Files یا Downloads را انتخاب کنید. متن پشتیبان هم در کادر پایین موجود است.';
+  note.textContent='فایل پشتیبان با فرمت JSON ساخته می‌شود. در نسخه اندروید، دکمه اصلی فایل را مستقیماً در پوشه Documents ذخیره می‌کند؛ اگر ذخیره مستقیم ممکن نبود، لینک سبز بالا را بزن.';
   area.appendChild(note);
 }
 async function shareBackupFile(data,filename){
-  // در اندروید فایل موقت ساخته می‌شود و از پنجره اشتراک‌گذاری سیستم
-  // می‌توان آن را در Files / Downloads ذخیره کرد؛ Cache را به‌عنوان Documents جا نمی‌زنیم.
+  // Prefer writing a real file directly instead of opening Android's app-sharing chooser.
   try{
     const native = await Promise.race([
       window.mobKhamNativeBackupReady || Promise.reject(new Error('افزونه ذخیره فایل آماده نیست')),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error('مهلت آماده‌سازی تمام شد')),5000))
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('مهلت آماده‌سازی تمام شد')),7000))
     ]);
     const result = await native.Filesystem.writeFile({
       path: filename,
       data,
-      directory: native.Directory.Cache,
+      directory: native.Directory.Documents,
       encoding: native.Encoding.UTF8,
       recursive: true
     });
     if(result && result.uri){
-      await native.Share.share({
-        title:'فایل پشتیبان فروشگاه مبل خام',
-        text:'برای نگهداری نسخه پشتیبان، گزینه Files یا Downloads را انتخاب کنید.',
-        files:[result.uri],
-        dialogTitle:'ذخیره فایل پشتیبان'
-      });
-      alert('پنجره اشتراک‌گذاری باز شد. برای ذخیره واقعی، گزینه Files / ذخیره در دستگاه / Downloads را انتخاب کنید.');
+      alert('فایل پشتیبان ذخیره شد. نام فایل: '+filename+'\nدر برنامه «فایل‌های من» گوشی، پوشه Documents را بررسی کن.');
       return true;
     }
-  }catch(nativeErr){
-    if(nativeErr && nativeErr.name==='AbortError'){
-      alert('پنجره ذخیره بسته شد. برای ذخیره فایل، دوباره روی دکمه سبز بزنید.');
-      return false;
-    }
-    // مرورگرهای دارای اشتراک‌گذاری فایل
-    try{
-      const file=new File([data],filename,{type:'application/json'});
-      if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
-        await navigator.share({files:[file],title:'فایل پشتیبان فروشگاه مبل خام'});
-        alert('برای نگهداری فایل، در پنجره بازشده Files یا Downloads را انتخاب کنید.');
-        return true;
-      }
-    }catch(e){
-      if(e && e.name==='AbortError') return false;
-    }
+    throw new Error('مسیر فایل ذخیره‌شده برنگشت');
+  }catch(err){
+    showBackupDownload(data,filename);
+    alert('ذخیره مستقیم فایل انجام نشد. لینک سبز «دانلود فایل پشتیبان (روش جایگزین)» در همین صفحه را بزن.');
+    return false;
   }
-  // پشتیبان همچنان در صفحه آماده است؛ کاربر باید لینک دانلود را لمس کند.
-  const area=document.getElementById('backupLinkArea');
-  let link=area && area.querySelector('a[download]');
-  if(!link){showBackupDownload(data,filename);link=document.querySelector('#backupLinkArea a[download]');}
-  alert('فایل آماده است. اگر پنجره ذخیره باز نشد، روی لینک سبز «دانلود فایل پشتیبان» در همین صفحه بزن.');
-  return false;
 }
 async function saveNow(){
   try{
@@ -336,6 +308,7 @@ document.getElementById('wlist').innerHTML=db.woodPurchases.slice().reverse().ma
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function backup(){
   try{
+    localStorage.setItem(KEY,JSON.stringify(db));
     const data=makeBackupData();
     const filename='poshtiban-mob-kham-'+today()+'.json';
     showBackupDownload(data,filename);
