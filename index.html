@@ -112,7 +112,7 @@ h3{margin-top:4px}
 <h3>کلاف‌های شکسته ثبت‌شده</h3><div id="bfList"></div>
 </section>
 </main>
-<script type="module" src="/backup-native.js"></script>
+
 <script>
 const KEY='mob_kham_offline_v1';
 let db;
@@ -186,7 +186,15 @@ async function shareBackupFile(data,filename){
     throw new Error('فایل موقت ساخته نشد');
   }catch(err){
     showBackupDownload(data,filename);
-    alert('ذخیره مستقیم در این نسخه فعال نشد. لینک سبز «دانلود فایل پشتیبان» در همین صفحه را لمس کن. اگر لینک هم کار نکرد، متن پشتیبان پایین صفحه آماده است. جزئیات: '+(err && err.message ? err.message : err));
+    // In a browser/PWA, start a real JSON download immediately; retain the visible link as fallback.
+    try {
+      const area=document.getElementById('backupLinkArea');
+      const link=area && area.querySelector('a[download]');
+      if(link){ link.click(); alert('دانلود فایل پشتیبان شروع شد. اگر پیام ذخیره آمد، «دانلودها / Downloads» را انتخاب کن.'); }
+      else alert('فایل پشتیبان آماده است؛ لینک دانلود در همین صفحه نمایش داده می‌شود.');
+    } catch(downloadError) {
+      alert('فایل پشتیبان آماده است؛ لینک سبز «دانلود فایل پشتیبان» را لمس کن. متن پشتیبان هم پایین صفحه موجود است.');
+    }
     return false;
   }
 }
@@ -328,7 +336,10 @@ async function backup(){
     const filename='poshtiban-mob-kham-'+today()+'.json';
     showBackupDownload(data,filename);
     await shareBackupFile(data,filename);
-  }catch(err){alert('ساخت فایل پشتیبان ناموفق بود: '+err.message)}
+  }catch(err){
+    try { showBackupDownload(makeBackupData(),'poshtiban-mob-kham-'+today()+'.json'); } catch(e) {}
+    alert('ساخت فایل پشتیبان کامل نشد. اگر لینک دانلود در صفحه دیده می‌شود، آن را لمس کن. خطا: '+(err && err.message ? err.message : err));
+  }
 }
 function copyBackupText(){const t=document.getElementById('backupText');if(!t.value){backup();}t.focus();t.select();t.setSelectionRange(0,t.value.length);alert('متن انتخاب شد. اگر منوی کپی ظاهر نشد، روی متن نگه دارید و «کپی» را بزنید. سپس آن را در یادداشت گوشی ذخیره کنید.');}
 function restoreBackup(){
