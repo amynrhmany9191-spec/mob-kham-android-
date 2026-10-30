@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -10,7 +9,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,6 +35,12 @@ jobs:
           if [ ! -d android ]; then
             npx cap add android
           fi
+
+      - name: Install native backup save dialog
+        run: |
+          mkdir -p android/app/src/main/java/com/mobkham/app
+          cp native/SaveBackupPlugin.java android/app/src/main/java/com/mobkham/app/SaveBackupPlugin.java
+          cp native/MainActivity.java android/app/src/main/java/com/mobkham/app/MainActivity.java
 
       - name: Sync Android
         run: npx cap sync android
