@@ -1,0 +1,10 @@
+{
+  "name": "مدیریت فروشگاه مبل خام",
+  "short_name": "مبل خام",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f2f4f7",
+  "theme_color": "#263b50"
+}
