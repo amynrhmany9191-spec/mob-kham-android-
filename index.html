@@ -135,23 +135,6 @@ let currentBackupUrl=null;
 function makeBackupData(){
   return JSON.stringify({...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham',backupVersion:1},null,2);
 }
-function showBackupDownload(data,filename){
-  const area=document.getElementById('backupLinkArea');
-  const text=document.getElementById('backupText');
-  if(text) text.value=data;
-  if(!area) return;
-  area.innerHTML='';
-  if(currentBackupUrl){try{URL.revokeObjectURL(currentBackupUrl)}catch(e){}}
-  const blob=new Blob([data],{type:'application/json;charset=utf-8'});
-  currentBackupUrl=URL.createObjectURL(blob);
-  const link=document.createElement('a');
-  link.href=currentBackupUrl;link.download=filename;link.textContent='⬇️ دانلود فایل پشتیبان (روش جایگزین)';
-  link.style.cssText='display:block;padding:14px;margin:8px 0;background:#176b55;color:white;border-radius:8px;text-align:center;text-decoration:none;font-weight:bold';
-  area.appendChild(link);
-  const note=document.createElement('div');note.className='notice';
-  note.textContent='فایل پشتیبان با فرمت JSON ساخته می‌شود. در نسخه اندروید، دکمه اصلی فایل را مستقیماً در پوشه Documents ذخیره می‌کند؛ اگر ذخیره مستقیم ممکن نبود، لینک سبز بالا را بزن.';
-  area.appendChild(note);
-}
 async function shareBackupFile(data,filename){
   // Native bridge is loaded by Vite from backup-native.js. Try direct file write,
   // then open Android share sheet with an actual file URI as a fallback.
