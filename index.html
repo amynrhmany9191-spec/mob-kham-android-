@@ -342,25 +342,7 @@ async function backup(){
         });
         if(saved && saved.uri){ alert('فایل در Documents ذخیره شد: '+filename); return; }
       }catch(e){}
-    }
-
-    if(bridge && bridge.Share && bridge.Filesystem){
-      try{
-        const cached = await bridge.Filesystem.writeFile({
-          path: filename, data,
-          directory: bridge.Directory.Cache,
-          encoding: bridge.Encoding.UTF8,
-          recursive: true
-        });
-        await bridge.Share.share({
-          title:'فایل پشتیبان مبل خام',
-          url: cached.uri,
-          dialogTitle:'ذخیره فایل پشتیبان'
-        });
-        return;
-      }catch(e){}
-    }
-
+    }  
     alert('لینک سبز «دانلود فایل پشتیبان» را لمس کن.');
   }catch(err){
     try{showBackupDownload(makeBackupData(),'poshtiban-mob-kham-'+today()+'.json')}catch(e){}
