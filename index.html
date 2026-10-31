@@ -198,11 +198,7 @@ function saveNow(){
     alert('اطلاعات برنامه در حافظه همین گوشی ذخیره شد. برای ساخت فایل پشتیبان، وارد «فایل پشتیبان» شو و دکمه «ذخیره فایل پشتیبان در گوشی» را بزن.');
   }catch(e){alert('ذخیره اطلاعات ناموفق بود: '+e.message)}
 }
-function downloadJsonFile(data,filename){
-  showBackupDownload(data,filename);
-  const area=document.getElementById('backupLinkArea');
-  if(area){const note=document.createElement('div');note.className='notice';note.textContent='ابتدا ذخیره مستقیم در Documents امتحان می‌شود؛ اگر نشد، پنجره ذخیره/اشتراک‌گذاری باز می‌شود. در صورت نیاز Files یا Downloads را انتخاب کن.';area.appendChild(note);}
-}
+function downloadJsonFile(data,filename)
 function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
 function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');render()}
 function addProduct(){
