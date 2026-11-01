@@ -69,7 +69,17 @@ h3{margin-top:4px}
 </section>
 <section id="customers"><h3>حساب مشتریان</h3><h4>دریافت قسط مشتری</h4><label>انتخاب مشتری بدهکار</label><select id="acustomer"></select><label>مبلغ دریافتی (تومان)</label><input id="apayment" type="number" min="1"><button onclick="addPayment()">ثبت دریافت قسط</button><hr><div id="clist"></div></section>
 <section id="accounts">
-<p><button onclick="backup()">ذخیره فایل پشتیبان در گوشی</button></p><div id="backupLinkArea" class="item"></div><label>اگر دانلود کار نکرد: متن پشتیبان را کپی کنید و در یک فایل متنی نگه دارید</label><textarea id="backupText" placeholder="بعد از زدن ذخیره فایل پشتیبان در گوشی، متن اینجا نمایش داده می‌شود"></textarea><button onclick="copyBackupText()">انتخاب و کپی متن پشتیبان</button><hr><label>بازیابی از فایل پشتیبان</label><input id="restoreFile" type="file" accept=".json,application/json"><label>یا متن پشتیبان را اینجا بچسبانید</label><textarea id="restoreText" placeholder="متن فایل پشتیبان JSON را اینجا بچسبانید"></textarea><button onclick="restoreBackup()">بازیابی پشتیبان</button>
+ <p><button onclick="backup()">ذخیره فایل پشتیبان در گوشی</button></p>
+<div id="backupLinkArea" class="item"></div>
+<label>اگر دانلود کار نکرد: متن پشتیبان را کپی کنید و در یک فایل متنی نگه دارید</label>
+<textarea id="backupText" placeholder="متن پشتیبان اینجا نمایش داده می‌شود..."></textarea>
+<button id="copyBtn" onclick="copyBackupText()">انتخاب و کپی متن پشتیبان</button>
+<hr>
+<label>بازیابی از فایل پشتیبان</label>
+<input id="restoreFile" type="file" accept=".json,application/json">
+<label>یا متن پشتیبان را اینجا بچسبانید</label>
+<textarea id="restoreText" placeholder="متن فایل پشتیبان JSON را اینجا بچسبانید"></textarea>
+<button onclick="restoreBackup()">بازیابی پشتیبان</button> 
 <p class="small">پشتیبان را در جای امن نگه دارید. فایل پشتیبان شامل اطلاعات فروش و هزینه‌هاست.</p>
 </section>
 <section id="expenses">
