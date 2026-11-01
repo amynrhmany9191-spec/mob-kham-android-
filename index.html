@@ -387,6 +387,17 @@ function getHash(v){let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt
 function togglePassword(id,button){const field=document.getElementById(id);if(!field)return;const show=field.type==='password';field.type=show?'text':'password';button.textContent=show?'مخفی کردن':'نمایش 👁️'}
 function unlockApp(){let pass=document.getElementById('loginPass').value, saved=localStorage.getItem('mob_kham_pass');if(!saved){let c=document.getElementById('confirmPass').value;if(pass.length<4)return alert('رمز باید حداقل ۴ نویسه باشد');if(pass!==c)return alert('رمز و تکرار آن یکسان نیست');localStorage.setItem('mob_kham_pass',getHash(pass));document.getElementById('loginOverlay').style.display='none';return}if(getHash(pass)!==saved)return alert('رمز اشتباه است');document.getElementById('loginOverlay').style.display='none'}
 function lockApp(){document.getElementById('loginOverlay').style.display='flex';document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none';document.getElementById('loginPass').value=''}
+ async function exitApp(){
+  if(!confirm('از برنامه خارج می‌شوی؟')) return;
+  try{
+    const bridge = await window.mobKhamNativeBackupReady;
+    if(bridge && bridge.App){
+      await bridge.App.exitApp();
+      return;
+    }
+  }catch(e){}
+  lockApp();
+} 
 function changePassword(){let old=prompt('رمز فعلی را وارد کن');if(old===null)return;if(getHash(old)!==localStorage.getItem('mob_kham_pass'))return alert('رمز فعلی اشتباه است');let n=prompt('رمز جدید (حداقل ۴ نویسه)');if(n===null)return;if(n.length<4)return alert('رمز باید حداقل ۴ نویسه باشد');localStorage.setItem('mob_kham_pass',getHash(n));alert('رمز تغییر کرد')}
 (function initLock(){if(localStorage.getItem('mob_kham_pass')){document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none'}else{document.getElementById('confirmWrap').style.display='block'}})();
 edate.value=todayJalali();wdate.value=today();document.getElementById('bfDate').value=todayJalali();refreshBrokenParts();render();
