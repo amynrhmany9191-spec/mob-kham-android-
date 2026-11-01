@@ -294,7 +294,31 @@ async function backup(){
     alert('خطا در ذخیره: ' + (err.message || err));
   }
 }
-function copyBackupText(){const t=document.getElementById('backupText');if(!t.value){backup();}t.focus();t.select();t.setSelectionRange(0,t.value.length);alert('متن انتخاب شد. اگر منوی کپی ظاهر نشد، روی متن نگه دارید و «کپی» را بزنید. سپس آن را در یادداشت گوشی ذخیره کنید.');}
+function copyBackupText() {
+    var copyText = document.getElementById('backupText').value;
+    var btn = document.getElementById('copyBtn');
+
+    if (copyText === "" || !copyText) {
+        alert("متنی برای کپی وجود ندارد! ابتدا روی دکمه 'ذخیره فایل پشتیبان در گوشی' کلیک کنید.");
+        return;
+    }
+
+    navigator.clipboard.writeText(copyText).then(function() {
+        var originalText = btn.innerText;
+        btn.innerText = "✅ کپی شد!";
+        btn.style.backgroundColor = "#28a745";
+        btn.style.color = "white";
+
+        setTimeout(function() {
+            btn.innerText = originalText;
+            btn.style.backgroundColor = ""; 
+            btn.style.color = "";
+        }, 2000);
+
+    }).catch(function(err) {
+        alert("کپی خودکار انجام نشد. لطفاً متن را دستی انتخاب و کپی کنید.");
+    });
+}
 function restoreBackup(){
   const f=document.getElementById('restoreFile').files[0];const pasted=document.getElementById('restoreText').value.trim();
   const applyText=(raw)=>{try{const x=JSON.parse(raw);if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)||!Array.isArray(x.payments||[]))throw Error('bad backup');if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;db={products:Array.isArray(x.products)?x.products:[],sales:Array.isArray(x.sales)?x.sales:[],payments:Array.isArray(x.payments)?x.payments:[],expenses:Array.isArray(x.expenses)?x.expenses:[],woodPurchases:Array.isArray(x.woodPurchases)?x.woodPurchases:[],expenseTypes:Array.isArray(x.expenseTypes)?x.expenseTypes:[],brokenFrames:Array.isArray(x.brokenFrames)?x.brokenFrames:[]};save();alert('بازیابی انجام شد');}catch(e){alert('متن یا فایل پشتیبان معتبر نیست یا کامل کپی نشده است')}};
