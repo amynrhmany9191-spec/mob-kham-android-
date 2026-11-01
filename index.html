@@ -265,30 +265,20 @@ async function backup(){
     localStorage.setItem(KEY,JSON.stringify(db));
     const data=makeBackupData();
     const filename='poshtiban-mob-kham-'+today()+'.json';
-    showBackupDownload(data,filename);
+    
     const bridge = await window.mobKhamNativeBackupReady;
     if(bridge && bridge.SaveBackup){
       const result = await bridge.SaveBackup.saveFile({filename, data});
-      if(result && result.cancelled){
-        alert('ذخیره فایل لغو شد. دوباره بزن و پوشه Downloads یا Documents را انتخاب کن.');
-      }else if(result && result.uri){
-        alert('فایل پشتیبان ذخیره شد. در برنامه «فایل‌های من»، پوشه‌ای را که انتخاب کردی بررسی کن.');
-      }else{
-        alert('پنجره ذخیره فایل باز نشد. لینک سبز دانلود در همین صفحه را امتحان کن.');
+      if(result && result.uri){
+        alert('فایل پشتیبان با موفقیت ذخیره شد.');
+      } else {
+        alert('ذخیره فایل لغو شد یا پنجره باز نشد.');
       }
       return;
     }
-    // Browser fallback: clicking a real data URL avoids blob-download issues in some Android WebViews.
-    const link=document.createElement('a');
-    link.href='data:application/json;charset=utf-8,'+encodeURIComponent(data);
-    link.download=filename;
-    link.target='_blank';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    alert('اگر دانلود خودکار انجام نشد، لینک سبز «دانلود فایل پشتیبان» را لمس کن.');
+    alert('ارتباط با سیستم ذخیره‌سازی گوشی برقرار نشد.');
   }catch(err){
-    alert('ساخت فایل پشتیبان ناموفق بود: '+(err && err.message ? err.message : err)+'. اگر پنجره ذخیره فایل باز شد، پوشه Downloads را انتخاب کن.');
+    alert('خطا در ذخیره: ' + (err.message || err));
   }
 }
 function copyBackupText(){const t=document.getElementById('backupText');if(!t.value){backup();}t.focus();t.select();t.setSelectionRange(0,t.value.length);alert('متن انتخاب شد. اگر منوی کپی ظاهر نشد، روی متن نگه دارید و «کپی» را بزنید. سپس آن را در یادداشت گوشی ذخیره کنید.');}
