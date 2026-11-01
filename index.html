@@ -274,6 +274,9 @@ async function backup(){
   try{
     localStorage.setItem(KEY,JSON.stringify(db));
     const data=makeBackupData();
+    
+    document.getElementById('backupText').value = data;
+
     const filename='poshtiban-mob-kham-'+today()+'.json';
     
     const bridge = await window.mobKhamNativeBackupReady;
