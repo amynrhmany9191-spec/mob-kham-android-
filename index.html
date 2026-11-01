@@ -194,7 +194,7 @@ function saveNow(){
   try{
     localStorage.setItem(KEY,JSON.stringify(db));
     render();
-    alert('اطلاعات برنامه در حافظه همین گوشی ذخیره شد. برای ساخت فایل پشتیبان، وارد «فایل پشتیبان» شو و دکمه «ذخیره فایل پشتیبان در گوشی» را بزن.');
+    backup();
   }catch(e){alert('ذخیره اطلاعات ناموفق بود: '+e.message)}
 }
 function downloadJsonFile(data,filename){
