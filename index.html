@@ -320,6 +320,48 @@ function copyBackupText() {
         alert("کپی خودکار انجام نشد. لطفاً متن را دستی انتخاب و کپی کنید.");
     });
 }
+async function shareBackupFile() {
+    var textToShare = document.getElementById('backupText').value;
+    var btn = document.getElementById('shareBtn');
+
+    // بررسی خالی نبودن کادر
+    if (textToShare === "" || !textToShare) {
+        alert("متنی برای ارسال وجود ندارد! ابتدا روی دکمه 'ذخیره فایل پشتیبان در گوشی' کلیک کنید.");
+        return;
+    }
+
+    try {
+        // ۱. ساخت یک فایل مجازی از متن پشتیبان
+        var filename = 'poshtiban-mob-kham-' + today() + '.json'; // همان نامی که در تابع backup استفاده کردید
+        var file = new File([textToShare], filename, { type: 'application/json' });
+
+        // ۲. بررسی اینکه آیا گوشی از ارسال فایل پشتیبانی می‌کند یا خیر
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            
+            await navigator.share({
+                files: [file],
+                title: 'فایل پشتیبان برنامه',
+                text: 'نسخه پشتیبان برنامه'
+            });
+
+            // تغییر ظاهر دکمه پس از ارسال موفق
+            var originalText = btn.innerText;
+            btn.innerText = "✅ ارسال شد!";
+            setTimeout(function() {
+                btn.innerText = originalText;
+            }, 2000);
+
+        } else {
+            alert("مرورگر یا گوشی شما از ارسال مستقیم فایل پشتیبانی نمی‌کند. لطفاً از دکمه 'ذخیره فایل پشتیبان در گوشی' استفاده کنید و فایل را از گالری/فایل‌ها در تلگرام ارسال کنید.");
+        }
+    } catch (err) {
+        // اگر کاربر منوی ارسال را بست، خطا نشان نده
+        if (err.name !== 'AbortError') {
+            console.error('خطا در ارسال فایل:', err);
+            alert("خطایی در ارسال فایل رخ داد. لطفاً از روش ذخیره فایل استفاده کنید.");
+        }
+    }
+} 
 function restoreBackup(){
   const f=document.getElementById('restoreFile').files[0];const pasted=document.getElementById('restoreText').value.trim();
   const applyText=(raw)=>{try{const x=JSON.parse(raw);if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)||!Array.isArray(x.payments||[]))throw Error('bad backup');if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;db={products:Array.isArray(x.products)?x.products:[],sales:Array.isArray(x.sales)?x.sales:[],payments:Array.isArray(x.payments)?x.payments:[],expenses:Array.isArray(x.expenses)?x.expenses:[],woodPurchases:Array.isArray(x.woodPurchases)?x.woodPurchases:[],expenseTypes:Array.isArray(x.expenseTypes)?x.expenseTypes:[],brokenFrames:Array.isArray(x.brokenFrames)?x.brokenFrames:[]};save();alert('بازیابی انجام شد');}catch(e){alert('متن یا فایل پشتیبان معتبر نیست یا کامل کپی نشده است')}};
