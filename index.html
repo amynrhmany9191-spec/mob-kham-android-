@@ -288,7 +288,6 @@ async function backup(){
     link.remove();
     alert('اگر دانلود خودکار انجام نشد، لینک سبز «دانلود فایل پشتیبان» را لمس کن.');
   }catch(err){
-    try{showBackupDownload(makeBackupData(),'poshtiban-mob-kham-'+today()+'.json')}catch(e){}
     alert('ساخت فایل پشتیبان ناموفق بود: '+(err && err.message ? err.message : err)+'. اگر پنجره ذخیره فایل باز شد، پوشه Downloads را انتخاب کن.');
   }
 }
