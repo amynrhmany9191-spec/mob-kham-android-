@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<link rel="manifest" href="./manifest.json">  
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مدیریت فروشگاه مبل خام</title>
@@ -33,7 +32,7 @@ h3{margin-top:4px}
 <header>
 <h2>مبل خام</h2>
 <div>مدیریت فروش، انبار، حساب مشتریان و هزینه‌ها</div>
-<div>واحد پول: تومان</div><div class="topbar"><button onclick="saveNow()">ذخیره اطلاعات</button><button onclick="changePassword()">تغییر رمز</button><button class="danger" onclick="exitApp()">خروج</button></div>
+<div>واحد پول: تومان</div><div class="topbar"><button onclick="saveNow()">ذخیره اطلاعات</button><button onclick="changePassword()">تغییر رمز</button><button class="danger" onclick="lockApp()">خروج</button></div>
 </header>
 <nav>
 <button onclick="show('home')">خانه</button>
@@ -135,6 +134,23 @@ let currentBackupUrl=null;
 function makeBackupData(){
   return JSON.stringify({...db,backupCreatedAt:new Date().toISOString(),backupApp:'mob-kham',backupVersion:1},null,2);
 }
+function showBackupDownload(data,filename){
+  const area=document.getElementById('backupLinkArea');
+  const text=document.getElementById('backupText');
+  if(text) text.value=data;
+  if(!area) return;
+  area.innerHTML='';
+  if(currentBackupUrl){try{URL.revokeObjectURL(currentBackupUrl)}catch(e){}}
+  const blob=new Blob([data],{type:'application/json;charset=utf-8'});
+  currentBackupUrl=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=currentBackupUrl;link.download=filename;link.textContent='⬇️ دانلود فایل پشتیبان (روش جایگزین)';
+  link.style.cssText='display:block;padding:14px;margin:8px 0;background:#176b55;color:white;border-radius:8px;text-align:center;text-decoration:none;font-weight:bold';
+  area.appendChild(link);
+  const note=document.createElement('div');note.className='notice';
+  note.textContent='فایل پشتیبان با فرمت JSON ساخته می‌شود. در نسخه اندروید، دکمه اصلی فایل را مستقیماً در پوشه Documents ذخیره می‌کند؛ اگر ذخیره مستقیم ممکن نبود، لینک سبز بالا را بزن.';
+  area.appendChild(note);
+}
 async function shareBackupFile(data,filename){
   // Native bridge is loaded by Vite from backup-native.js. Try direct file write,
   // then open Android share sheet with an actual file URI as a fallback.
@@ -178,11 +194,14 @@ function saveNow(){
   try{
     localStorage.setItem(KEY,JSON.stringify(db));
     render();
-    // علاوه بر ذخیره داخلی، فایل پشتیبان هم بساز
-    backup(); 
+    alert('اطلاعات برنامه در حافظه همین گوشی ذخیره شد. برای ساخت فایل پشتیبان، وارد «فایل پشتیبان» شو و دکمه «ذخیره فایل پشتیبان در گوشی» را بزن.');
   }catch(e){alert('ذخیره اطلاعات ناموفق بود: '+e.message)}
 }
-function downloadJsonFile(data,filename)
+function downloadJsonFile(data,filename){
+  showBackupDownload(data,filename);
+  const area=document.getElementById('backupLinkArea');
+  if(area){const note=document.createElement('div');note.className='notice';note.textContent='ابتدا ذخیره مستقیم در Documents امتحان می‌شود؛ اگر نشد، پنجره ذخیره/اشتراک‌گذاری باز می‌شود. در صورت نیاز Files یا Downloads را انتخاب کن.';area.appendChild(note);}
+}
 function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
 function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');render()}
 function addProduct(){
@@ -304,42 +323,31 @@ async function backup(){
     const filename='poshtiban-mob-kham-'+today()+'.json';
     showBackupDownload(data,filename);
     const bridge = await window.mobKhamNativeBackupReady;
-
     if(bridge && bridge.SaveBackup){
-      try{
-        const result = await bridge.SaveBackup.saveFile({filename, data});
-        if(result && result.uri){ alert('فایل پشتیبان ذخیره شد.'); return; }
-      }catch(e){}
-    }
-
-    if(bridge && bridge.Filesystem){
-      try{
-        const saved = await bridge.Filesystem.writeFile({
-          path: filename, data,
-          directory: bridge.Directory.Documents,
-          encoding: bridge.Encoding.UTF8,
-          recursive: true
-        });
-        if(saved && saved.uri){ alert('فایل در Documents ذخیره شد: '+filename); return; }
-      }catch(e){}
-    }  
-    alert('لینک سبز «دانلود فایل پشتیبان» را لمس کن.');
-  }catch(err){
-    try{showBackupDownload(makeBackupData(),'poshtiban-mob-kham-'+today()+'.json')}catch(e){}
-    alert('ساخت فایل ناموفق: '+(err && err.message ? err.message : err));
-  }
-}
- async function exitApp(){
-  if(!confirm('از برنامه خارج می‌شوی؟')) return;
-  try{
-    const bridge = await window.mobKhamNativeBackupReady;
-    if(bridge && bridge.App){
-      await bridge.App.exitApp();
+      const result = await bridge.SaveBackup.saveFile({filename, data});
+      if(result && result.cancelled){
+        alert('ذخیره فایل لغو شد. دوباره بزن و پوشه Downloads یا Documents را انتخاب کن.');
+      }else if(result && result.uri){
+        alert('فایل پشتیبان ذخیره شد. در برنامه «فایل‌های من»، پوشه‌ای را که انتخاب کردی بررسی کن.');
+      }else{
+        alert('پنجره ذخیره فایل باز نشد. لینک سبز دانلود در همین صفحه را امتحان کن.');
+      }
       return;
     }
-  }catch(e){}
-  lockApp();
-} 
+    // Browser fallback: clicking a real data URL avoids blob-download issues in some Android WebViews.
+    const link=document.createElement('a');
+    link.href='data:application/json;charset=utf-8,'+encodeURIComponent(data);
+    link.download=filename;
+    link.target='_blank';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    alert('اگر دانلود خودکار انجام نشد، لینک سبز «دانلود فایل پشتیبان» را لمس کن.');
+  }catch(err){
+    try{showBackupDownload(makeBackupData(),'poshtiban-mob-kham-'+today()+'.json')}catch(e){}
+    alert('ساخت فایل پشتیبان ناموفق بود: '+(err && err.message ? err.message : err)+'. اگر پنجره ذخیره فایل باز شد، پوشه Downloads را انتخاب کن.');
+  }
+}
 function copyBackupText(){const t=document.getElementById('backupText');if(!t.value){backup();}t.focus();t.select();t.setSelectionRange(0,t.value.length);alert('متن انتخاب شد. اگر منوی کپی ظاهر نشد، روی متن نگه دارید و «کپی» را بزنید. سپس آن را در یادداشت گوشی ذخیره کنید.');}
 function restoreBackup(){
   const f=document.getElementById('restoreFile').files[0];const pasted=document.getElementById('restoreText').value.trim();
@@ -435,28 +443,10 @@ function deleteWood(id){if(confirm('این خرید چوب حذف شود؟')){db
 function getHash(v){let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619)}return String(h>>>0)}
 function togglePassword(id,button){const field=document.getElementById(id);if(!field)return;const show=field.type==='password';field.type=show?'text':'password';button.textContent=show?'مخفی کردن':'نمایش 👁️'}
 function unlockApp(){let pass=document.getElementById('loginPass').value, saved=localStorage.getItem('mob_kham_pass');if(!saved){let c=document.getElementById('confirmPass').value;if(pass.length<4)return alert('رمز باید حداقل ۴ نویسه باشد');if(pass!==c)return alert('رمز و تکرار آن یکسان نیست');localStorage.setItem('mob_kham_pass',getHash(pass));document.getElementById('loginOverlay').style.display='none';return}if(getHash(pass)!==saved)return alert('رمز اشتباه است');document.getElementById('loginOverlay').style.display='none'}
-function lockApp(){async function exitApp(){
-  if(!confirm('از برنامه خارج می‌شوی؟')) return;
-  try{
-    const bridge = await window.mobKhamNativeBackupReady;
-    if(bridge && bridge.App){
-      await bridge.App.exitApp();
-      return;
-    }
-  }catch(e){}
-  lockApp();
-}
-  document.getElementById('loginOverlay').style.display='flex';document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none';document.getElementById('loginPass').value=''}
+function lockApp(){document.getElementById('loginOverlay').style.display='flex';document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none';document.getElementById('loginPass').value=''}
 function changePassword(){let old=prompt('رمز فعلی را وارد کن');if(old===null)return;if(getHash(old)!==localStorage.getItem('mob_kham_pass'))return alert('رمز فعلی اشتباه است');let n=prompt('رمز جدید (حداقل ۴ نویسه)');if(n===null)return;if(n.length<4)return alert('رمز باید حداقل ۴ نویسه باشد');localStorage.setItem('mob_kham_pass',getHash(n));alert('رمز تغییر کرد')}
 (function initLock(){if(localStorage.getItem('mob_kham_pass')){document.getElementById('loginTitle').textContent='ورود به برنامه';document.getElementById('loginHint').textContent='رمز ورود را وارد کن.';document.getElementById('confirmWrap').style.display='none'}else{document.getElementById('confirmWrap').style.display='block'}})();
 edate.value=todayJalali();wdate.value=today();document.getElementById('bfDate').value=todayJalali();refreshBrokenParts();render();
 </script>
- <script>
-if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  });
-}
-</script> 
 </body>
 </html>
