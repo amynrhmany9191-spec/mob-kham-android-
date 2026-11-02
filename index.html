@@ -271,6 +271,28 @@ function refreshBrokenParts(){const type=document.getElementById('bfType').value
 function addBrokenFrame(){const type=document.getElementById('bfType').value,part=document.getElementById('bfPart').value,qty=Number(document.getElementById('bfQty').value),date=document.getElementById('bfDate').value.trim()||todayJalali(),note=document.getElementById('bfNote').value.trim();if(!part||!Number.isInteger(qty)||qty<1)return alert('قطعه و تعداد را درست وارد کنید');if(!/^\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}$/.test(date.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))))return alert('تاریخ را به شکل شمسی مانند ۱۴۰۵/۰۸/۰۲ وارد کنید');db.brokenFrames.push({id:Date.now(),type,part,qty,date,note});document.getElementById('bfQty').value=1;document.getElementById('bfNote').value='';save();}
 function deleteBrokenFrame(id){if(confirm('این مورد از کلاف‌های شکسته حذف شود؟')){db.brokenFrames=db.brokenFrames.filter(x=>x.id!==id);save();}}
 function render(){
+ // 👇 به‌روزرسانی کادر سودها در صفحه خانه 👇
+if(document.getElementById('netProfitDisplay')) {
+    const grossP = grossProfit();       // سود پایه
+    const netP = netProfit();           // سود خالص
+    const totalS = totalSales();        // کل فروش
+    const totalE = allExpenses();       // کل هزینه‌ها (با چوب)
+    const extraE = nonIncludedExpenses(); // هزینه‌های اضافی
+    const cashFlow = totalS - totalE;   // سود کل (کل فروش منهای کل هزینه‌ها)
+
+    document.getElementById('grossProfitDisplay').innerText = money(grossP);
+    document.getElementById('netProfitDisplay').innerText = money(netP);
+    document.getElementById('cashFlowDisplay').innerText = money(cashFlow);
+    document.getElementById('totalSalesDisplay').innerText = money(totalS);
+    document.getElementById('totalExpensesDisplay').innerText = money(totalE);
+    document.getElementById('extraExpensesDisplay').innerText = money(extraE);
+
+    // تغییر رنگ در صورت ضرر
+    document.getElementById('grossProfitDisplay').style.color = (grossP < 0) ? '#b52d35' : '#176b55';
+    document.getElementById('netProfitDisplay').style.color = (netP < 0) ? '#b52d35' : '#198754';
+    document.getElementById('cashFlowDisplay').style.color = (cashFlow < 0) ? '#b52d35' : '#856404';
+}
+// 👆 پایان کد اضافه شده 👆   
 syncExpenseTypes();
 refreshCncModels();
 document.getElementById('summary').innerHTML=
