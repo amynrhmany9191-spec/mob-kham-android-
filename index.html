@@ -537,7 +537,18 @@ if(soldCustomer){
     if(names.includes(selected))soldCustomer.value=selected;
 }
 
-document.getElementById('clist').innerHTML=names.map(n=>{let ss=db.sales.filter(s=>s.name===n),total=ss.reduce((a,s)=>a+s.qty*s.price,0),items=[...new Set(ss.map(s=>s.product+' ('+s.qty+' عدد)'))];return '<div class="item"><b>'+esc(n)+'</b><br>سفارش‌ها: '+items.map(esc).join('، ')+'<br>مبلغ کل خرید: '+money(total)+'<br>مانده بدهی: '+money(Math.max(0,debtOf(n)))+'</div>'}).join('')||'هنوز فروشی ثبت نشده';
+document.getElementById('clist').innerHTML = names.map(n => {
+  let ss = db.sales.filter(s => s.name === n);
+  let total = ss.reduce((a, s) => a + s.qty * s.price, 0);
+  let qtyMap = {};
+  ss.forEach(s => {
+    qtyMap[s.product] = (qtyMap[s.product] || 0) + Number(s.qty || 0);
+  });
+  let items = Object.entries(qtyMap).map(([prod, qty]) => prod + ' (' + qty + ' عدد)');
+  return '<div class="item"><b>' + esc(n) + '</b><br>سفارش‌ها: ' + items.map(esc).join('، ') +
+    '<br>مبلغ کل خرید: ' + money(total) +
+    '<br>مانده بدهی: ' + money(Math.max(0, debtOf(n))) + '</div>';
+}).join('') || 'هنوز فروشی ثبت نشده';
 document.getElementById('acustomer').innerHTML=names.filter(n=>debtOf(n)>0).map(n=>'<option>'+esc(n)+'</option>').join('');
 
 document.getElementById('bfList').innerHTML=db.brokenFrames.slice().reverse().map(b=>'<div class="item"><b>'+esc(b.type)+' — '+esc(b.part)+'</b><br>تعداد: '+Number(b.qty||0)+'<br>تاریخ: '+esc(b.date||'')+(b.note?'<br>توضیحات: '+esc(b.note):'')+'<br><button class="mini danger" onclick="deleteBrokenFrame('+b.id+')">حذف</button></div>').join('')||'هنوز کلاف شکسته‌ای ثبت نشده';
