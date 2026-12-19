@@ -99,16 +99,44 @@ h3{margin-top:4px}
 <button onclick="addProduct()">ثبت کالا</button><div id="plist"></div>
 </section>
 
+<!-- بخش فروش اصلاح‌شده با حالت تیک‌دار چندانتخابی -->
 <section id="sale">
 <h3>ثبت فروش</h3>
-<label>کالا</label><select id="sproduct"></select>
-<label>انتخاب از فهرست مشتریان قبلی</label><select id="soldCustomer" onchange="selectExistingCustomer()"><option value="">انتخاب مشتری قبلی (اختیاری)</option></select>
-<label>نام مشتری (یا نام مشتری جدید را وارد کنید)</label><input id="sname" list="customerNames" placeholder="نام مشتری"><datalist id="customerNames"></datalist>
-<label>فروشنده</label><select id="sseller"><option value="امین">امین</option><option value="عباس">عباس</option></select>
-<label>شماره تماس (اختیاری)</label><input id="sphone" placeholder="شماره تماس">
-<div class="row"><div><label>تعداد</label><input id="sqty" type="number" min="1" value="1"></div><div><label>قیمت فروش هر عدد (تومان)</label><input id="sprice" type="number" min="0"></div></div>
-<label>مبلغ دریافتی الان (تومان)</label><input id="spaid" type="number" min="0" value="0">
-<button onclick="addSale()">ثبت فروش</button><div id="slist"></div>
+
+<div style="border:2px solid #176b55;border-radius:10px;padding:12px;margin-bottom:14px;">
+  <h4 style="margin-top:0;">📦 کالاهای موجود را تیک بزنید:</h4>
+  
+  <!-- لیست تیک‌دار کالاها -->
+  <div id="productCheckList" style="max-height:280px;overflow-y:auto;border:1px solid #ddd;border-radius:8px;padding:8px;background:#fafafa;"></div>
+  
+  <!-- کادر تعداد و قیمت برای کالاهای تیک‌خورده -->
+  <div id="selectedInputsArea" style="margin-top:12px;"></div>
+</div>
+
+<label>انتخاب از فهرست مشتریان قبلی</label>
+<select id="soldCustomer" onchange="selectExistingCustomer()">
+  <option value="">انتخاب مشتری قبلی (اختیاری)</option>
+</select>
+
+<label>نام مشتری (یا نام مشتری جدید را وارد کنید)</label>
+<input id="sname" list="customerNames" placeholder="نام مشتری">
+<datalist id="customerNames"></datalist>
+
+<label>فروشنده</label>
+<select id="sseller">
+  <option value="امین">امین</option>
+  <option value="عباس">عباس</option>
+</select>
+
+<label>شماره تماس (اختیاری)</label>
+<input id="sphone" placeholder="شماره تماس">
+
+<label>مبلغ دریافتی الان (تومان)</label>
+<input id="spaid" type="number" min="0" value="0">
+
+<button onclick="addSale()" style="width:100%;font-size:16px;padding:14px;">✅ ثبت فروش کالاهای تیک‌خورده</button>
+
+<div id="slist"></div>
 </section>
 
 <section id="customers">
@@ -195,6 +223,9 @@ db.expenseTypes=Array.isArray(db.expenseTypes)?db.expenseTypes:[];
 db.brokenFrames=Array.isArray(db.brokenFrames)?db.brokenFrames:[];
 db.sales=db.sales.map(s=>({...s,seller:s.seller||'نامشخص'}));
 
+// نگهداری آی‌دی کالاهای تیک‌خورده در بخش فروش
+let checkedProducts = new Set();
+
 function today(){return new Date().toISOString().slice(0,10)}
 function jalaliDateFromISO(iso){if(!iso)return '';const d=new Date(String(iso).slice(0,10)+'T12:00:00Z');if(Number.isNaN(d.getTime()))return String(iso);const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).formatToParts(d);const v={};parts.forEach(p=>v[p.type]=p.value);return v.year+'/'+v.month+'/'+v.day}
 function isoFromJalali(value){let t=String(value||'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim().replace(/[-.]/g,'/');const m=t.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);if(!m)return null;const jy=+m[1],jm=+m[2],jd=+m[3];if(jm<1||jm>12||jd<1||jd>31)return null;const start=Date.UTC(jy+621,0,1);for(let i=-3;i<370;i++){const d=new Date(start+i*86400000);const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'}).formatToParts(d);const v={};parts.forEach(p=>v[p.type]=Number(p.value));if(v.year===jy&&v.month===jm&&v.day===jd)return d.toISOString().slice(0,10)}return null}
@@ -236,13 +267,163 @@ db.products.push({id:Date.now(),name,cost,price,qty});
 pname.value='';pcost.value='';pprice.value='';pqty.value=1;save()
 }
 function selectExistingCustomer(){const sel=document.getElementById('soldCustomer');if(sel&&sel.value)document.getElementById('sname').value=sel.value;}
-function addSale(){
-let p=db.products.find(x=>x.id===Number(sproduct.value));
-let name=sname.value.trim(),qty=+sqty.value,price=+sprice.value,paid=+spaid.value;
-if(!p||!name||qty<1||qty>p.qty||sprice.value===''||price<0||paid<0||paid>qty*price){alert('کالا، تعداد، مشتری و مبالغ را بررسی کنید');return}
-db.sales.push({id:Date.now(),product:p.name,productId:p.id,name,phone:sphone.value,qty,price,cost:p.cost,paid,seller:sseller.value,date:new Date().toISOString()});
-p.qty-=qty;sname.value='';sphone.value='';sqty.value=1;sprice.value='';spaid.value=0;save()
+
+// توابع جدید فروش چندانتخابی (تیک‌دار)
+function toggleProductCheck(id, isChecked) {
+  if (isChecked) checkedProducts.add(id);
+  else checkedProducts.delete(id);
+  renderSelectedInputs();
 }
+
+function renderProductChecklist() {
+  const listBox = document.getElementById('productCheckList');
+  if (!listBox) return;
+
+  const available = db.products.filter(p => p.qty > 0);
+  if (!available.length) {
+    listBox.innerHTML = '<p class="small">هیچ کالایی با موجودی بالای صفر وجود ندارد.</p>';
+    return;
+  }
+
+  listBox.innerHTML = available.map(p => {
+    const isChecked = checkedProducts.has(p.id) ? 'checked' : '';
+    return `
+      <label style="display:flex; align-items:center; gap:10px; padding:10px 6px; border-bottom:1px solid #eee; font-size:15px; cursor:pointer;">
+        <input type="checkbox" style="width:22px; height:22px; margin:0;" 
+               value="${p.id}" ${isChecked} 
+               onchange="toggleProductCheck(${p.id}, this.checked)">
+        <span>${esc(p.name)} <small style="color:#666;">(موجودی: ${p.qty})</small></span>
+      </label>
+    `;
+  }).join('');
+}
+
+function renderSelectedInputs() {
+  const area = document.getElementById('selectedInputsArea');
+  if (!area) return;
+
+  if (checkedProducts.size === 0) {
+    area.innerHTML = '';
+    return;
+  }
+
+  let html = '<h4>🔢 تعداد و قیمت کالاهای انتخابی:</h4>';
+  
+  checkedProducts.forEach(id => {
+    const p = db.products.find(x => x.id === id);
+    if (!p) return;
+    html += `
+      <div style="background:#f0f8f5; border:1px solid #cce3db; border-radius:8px; padding:10px; margin-bottom:8px;">
+        <b>${esc(p.name)}</b>
+        <div class="row" style="margin-top:6px;">
+          <div>
+            <label>تعداد (حداکثر ${p.qty})</label>
+            <input type="number" id="qty_${p.id}" min="1" max="${p.qty}" value="1" onchange="updateCartSummary()">
+          </div>
+          <div>
+            <label>قیمت هر عدد (تومان)</label>
+            <input type="number" id="price_${p.id}" min="0" value="${p.price}" onchange="updateCartSummary()">
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  html += '<div id="cartTotalBox" style="font-weight:bold; text-align:center; margin-top:10px; font-size:16px; color:#176b55;"></div>';
+  area.innerHTML = html;
+  updateCartSummary();
+}
+
+function updateCartSummary() {
+  const box = document.getElementById('cartTotalBox');
+  if (!box) return;
+  let total = 0;
+  checkedProducts.forEach(id => {
+    const qty = +document.getElementById(`qty_${id}`)?.value || 0;
+    const price = +document.getElementById(`price_${id}`)?.value || 0;
+    total += qty * price;
+  });
+  box.innerText = 'جمع کل: ' + money(total);
+}
+
+function addSale() {
+  if (checkedProducts.size === 0) {
+    alert('لطفاً حداقل یک کالا را تیک بزنید');
+    return;
+  }
+  const name = document.getElementById('sname').value.trim();
+  const paid = +document.getElementById('spaid').value;
+  const seller = document.getElementById('sseller').value;
+  const phone = document.getElementById('sphone').value;
+
+  if (!name) {
+    alert('نام مشتری را وارد کنید');
+    return;
+  }
+
+  let items = [];
+  let totalAmount = 0;
+
+  for (const id of checkedProducts) {
+    const p = db.products.find(x => x.id === id);
+    if (!p) continue;
+    const qty = +document.getElementById(`qty_${id}`).value;
+    const price = +document.getElementById(`price_${id}`).value;
+
+    if (!Number.isInteger(qty) || qty < 1 || qty > p.qty) {
+      alert(`تعداد وارد شده برای «${p.name}» معتبر نیست یا از موجودی (${p.qty}) بیشتر است.`);
+      return;
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      alert(`قیمت وارد شده برای «${p.name}» معتبر نیست.`);
+      return;
+    }
+
+    items.push({ product: p, qty, price, cost: p.cost });
+    totalAmount += qty * price;
+  }
+
+  if (!Number.isFinite(paid) || paid < 0 || paid > totalAmount) {
+    alert('مبلغ دریافتی معتبر نیست (نباید بیشتر از جمع کل باشد).');
+    return;
+  }
+
+  // ثبت در دیتابیس
+  const baseId = Date.now();
+  const dateISO = new Date().toISOString();
+  let idx = 0;
+
+  items.forEach(item => {
+    db.sales.push({
+      id: baseId + (idx++),
+      groupId: baseId,
+      product: item.product.name,
+      productId: item.product.id,
+      name: name,
+      phone: phone,
+      qty: item.qty,
+      price: item.price,
+      cost: item.cost,
+      paid: idx === 1 ? paid : 0, // دریافتی اولیه روی ردیف اول
+      seller: seller,
+      date: dateISO
+    });
+
+    // کسر از موجودی
+    item.product.qty -= item.qty;
+  });
+
+  // پاکسازی فرم
+  checkedProducts.clear();
+  document.getElementById('sname').value = '';
+  document.getElementById('sphone').value = '';
+  document.getElementById('spaid').value = 0;
+  
+  save(); // ذخیره و رندر مجدد
+  alert('سفارش با موفقیت ثبت شد ✅');
+}
+// پایان توابع جدید
+
 function addPayment(){
 let name=acustomer.value,amount=+apayment.value;
 if(!name||amount<=0){alert('مشتری و مبلغ را وارد کنید');return}
@@ -326,7 +507,6 @@ if(document.getElementById('netProfitDisplay')) {
 syncExpenseTypes();
 refreshCncModels();
 
-// 👇 سودهای تکراری از اینجا حذف شدند 👇
 document.getElementById('summary').innerHTML=
 '<div class="item">تعداد مدل‌های انبار: '+db.products.length+'</div>'+
 '<div class="item">موجودی کل: '+db.products.reduce((a,p)=>a+Number(p.qty||0),0)+'</div>'+
@@ -337,13 +517,13 @@ document.getElementById('summary').innerHTML=
 '<div class="item"><b>بدهی مشتریان به عباس</b>: '+money(debtBySeller('عباس'))+'</div>'+
 '<div class="item">هزینه‌های امین: '+money(sumByPayer("امین"))+'</div>'+
 '<div class="item">هزینه‌های عباس: '+money(sumByPayer("عباس"))+'</div>';
-// 👆 پایان حذف سودهای تکراری 👆
 
 document.getElementById('plist').innerHTML=db.products.map(p=>'<div class="item"><b>'+esc(p.name)+'</b><br>تمام‌شده: '+money(p.cost)+'<br>فروش: '+money(p.price)+'<br>موجودی: '+p.qty+' <button class="mini" onclick="addProductStock('+p.id+')">افزودن موجودی</button><button class="mini" onclick="editProduct('+p.id+')">ویرایش</button><button class="mini danger" onclick="deleteProduct('+p.id+')">حذف</button></div>').join('')||'هنوز کالایی ثبت نشده';
 
-document.getElementById('sproduct').innerHTML=db.products.filter(p=>p.qty>0).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — موجودی '+p.qty+'</option>').join('');
-sproduct.onchange=()=>{let p=db.products.find(x=>x.id===Number(sproduct.value));if(p)sprice.value=p.price};
-if(db.products.find(p=>p.qty>0)&&!sprice.value){sprice.value=db.products.find(p=>p.qty>0).price}
+// 👇 جایگزین کردن رندر بخش فروش با حالت تیک‌دار 👇
+renderProductChecklist();
+renderSelectedInputs();
+// 👆 پایان جایگزینی 👆
 
 document.getElementById('slist').innerHTML='<h4>فروش‌های اخیر</h4>'+db.sales.slice().reverse().slice(0,50).map(s=>'<div class="item">'+esc(s.name)+' — '+esc(s.product)+'<br>تعداد: '+s.qty+' | فروشنده: '+esc(s.seller||'نامشخص')+'<br>تاریخ و ساعت: '+esc(new Date(s.date).toLocaleString('fa-IR'))+'<br>جمع: '+money(s.qty*s.price)+' | دریافتی اولیه: '+money(s.paid)+'<br>باقی: '+money(Math.max(0,s.qty*s.price-s.paid))+'<br><button class="mini" onclick="editSale('+s.id+')">ویرایش</button><button class="mini danger" onclick="deleteSale('+s.id+')">حذف</button></div>').join('');
 
@@ -431,7 +611,6 @@ function restoreBackup(){
   const applyText=(raw)=>{
       try{
           const x=JSON.parse(raw);
-          // باگ بازیابی برطرف شد
           if(!x||!Array.isArray(x.products)||!Array.isArray(x.sales)) throw Error('bad backup');
           
           if(!confirm('هشدار: اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین می‌شود. قبل از ادامه، از اطلاعات فعلی پشتیبان گرفته‌اید؟'))return;
